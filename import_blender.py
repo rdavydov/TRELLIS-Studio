@@ -1,4 +1,4 @@
-"""Import geometry and render a thumbnail in a private, factory-startup process."""
+"""Import geometry in a private, factory-startup Blender process."""
 from pathlib import Path
 import bpy, json, math, shutil, sys
 from mathutils import Vector
@@ -48,21 +48,3 @@ else:
 bpy.ops.file.pack_all()
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(job/'model.blend'))
-# Camera and lights affect the preview only, after the portable model is written.
-for obj in list(scene.objects):
-    if obj.type in ('CAMERA','LIGHT'): bpy.data.objects.remove(obj,do_unlink=True)
-scene.render.engine='CYCLES'
-scene.cycles.device='CPU'; scene.cycles.samples=8
-scene.render.resolution_x=400; scene.render.resolution_y=400; scene.render.resolution_percentage=100
-scene.render.image_settings.file_format='PNG'; scene.render.filepath=str(job/'input.png')
-scene.world=bpy.data.worlds.new('Studio import');scene.world.use_nodes=True
-scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.12,.15,.13,1)
-scene.world.node_tree.nodes['Background'].inputs[1].default_value=.65
-center=(low+high)/2; extent=max(size)
-bpy.ops.object.camera_add(location=center+Vector((.9,-1.5,.7)).normalized()*extent*2.25)
-camera=bpy.context.object;camera.rotation_euler=(center-camera.location).to_track_quat('-Z','Y').to_euler();camera.data.type='ORTHO';camera.data.ortho_scale=extent*1.45;scene.camera=camera
-for offset,power,scale in [((2,-3,4),140,3),((-3,-1,2),90,2),((0,3,3),180,2)]:
-    bpy.ops.object.light_add(type='AREA',location=center+Vector(offset)*extent)
-    light=bpy.context.object;light.data.energy=power*extent*extent;light.data.shape='DISK';light.data.size=scale*extent
-    light.rotation_euler=(center-light.location).to_track_quat('-Z','Y').to_euler()
-bpy.ops.render.render(write_still=True)

@@ -1,9 +1,10 @@
-"""Install the optional, pinned Hi3D subprocess runtime on Windows x64."""
+"""Install the optional, pinned Hi3D subprocess runtime on Windows x64 or experimental Linux x64."""
 import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
@@ -21,6 +22,7 @@ from installer.setup import digest, extract, fetch
 
 MANIFEST = 'installer/comfy-hi3d-manifest.json'
 WHEELS = 'installer/requirements-comfy-hi3d-win311.lock.txt'
+LINUX_WHEELS = 'installer/requirements-comfy-hi3d-linux311.lock.txt'
 CONFIG = 'config/comfy-hi3d-runtime.json'
 CUDA_PROBE = ROOT / 'installer/hi3d_cuda_probe.py'
 
@@ -112,9 +114,30 @@ def run(cmd, env, timeout):
                           stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 
 
+def platform_files():
+    if os.name == 'nt':
+        return WHEELS, '.tools/uv/uv.exe', 'Scripts/python.exe', 'blender.exe'
+    if sys.platform == 'linux' and platform.machine() == 'x86_64':
+        return LINUX_WHEELS, '.tools/uv/uv', 'bin/python', 'blender'
+    raise ValueError('This Hi3D component requires x64 Windows or Linux.')
+
+
+def require_linux_gpu(env):
+    # WSL2 exposes the Windows driver's utility here, even if it is not on PATH.
+    smi = shutil.which('nvidia-smi')
+    if not smi and Path('/usr/lib/wsl/lib/nvidia-smi').is_file():
+        smi = '/usr/lib/wsl/lib/nvidia-smi'
+    if not smi:
+        raise ValueError('Hi3D requires an NVIDIA GPU and compatible driver; nvidia-smi was not found.')
+    probe = subprocess.run([smi, '-L'], env=env, capture_output=True, text=True, timeout=10)
+    if probe.returncode or not re.search(r'^GPU \d+:', probe.stdout, re.MULTILINE):
+        raise ValueError('Hi3D could not detect an NVIDIA GPU. Check the driver and GPU visibility.')
+
+
 def ensure_python(root, previous, env):
-    lockfile = root / WHEELS
-    uv = safe_path(root, '.tools/uv/uv.exe')
+    wheels, uv_path, python_path, _ = platform_files()
+    lockfile = root / wheels
+    uv = safe_path(root, uv_path)
     stamp = digest(lockfile)
     if previous.get('managed_sources') is True and previous.get('wheel_lock') == stamp:
         try:
@@ -127,8 +150,12 @@ def ensure_python(root, previous, env):
     envdir = safe_path(root, root / 'rt' / ('p' + uuid4().hex[:7]))
     envdir.parent.mkdir(parents=True, exist_ok=True)
     base = Path(sys._base_executable).resolve()
-    run([uv,'--no-config','venv','--python',base,envdir], env, 120)
-    exe = envdir / 'Scripts' / 'python.exe'
+    if sys.platform == 'linux':
+        # The managed root rejects symlinks; uv uses them on Linux by default.
+        run([base, '-I', '-B', '-m', 'venv', '--copies', '--without-pip', envdir], env, 120)
+    else:
+        run([uv,'--no-config','venv','--python',base,envdir], env, 120)
+    exe = safe_path(root, envdir / python_path) if sys.platform == 'linux' else envdir / python_path
     run([uv,'--no-config','pip','sync','--python',exe,'--require-hashes','--strict',lockfile], env, 3600)
     run([uv,'--no-config','pip','check','--python',exe], env, 120)
     run([exe, '-I', '-B', CUDA_PROBE], env, 90)
@@ -177,14 +204,18 @@ def ensure(root, *, accepted, verify_only, uuid='', blender=''):
     for term in manifest['model_terms']:
         if not check_asset(root / term['path'], term):
             raise ValueError('A bundled Hi3D agreement did not match its pinned content.')
+    wheels, _, _, blender_name = platform_files()
     previous = read(cfg) if cfg.is_file() else {}
     runtime_env = env_for_gpu(uuid)
     if uuid:
         os.environ['CUDA_VISIBLE_DEVICES'] = uuid
     runtime_env['CUDA_VISIBLE_DEVICES'] = os.environ.get('CUDA_VISIBLE_DEVICES', '0')
+    if sys.platform == 'linux':
+        require_linux_gpu(runtime_env)
+        runtime_env['TRITON_CACHE_DIR'] = str(safe_path(root, '.downloads/hi3d-triton-cache'))
     all_models = model_entries(root, manifest)
     if verify_only:
-        if previous.get('managed_sources') is not True or previous.get('wheel_lock') != digest(root/WHEELS):
+        if previous.get('managed_sources') is not True or previous.get('wheel_lock') != digest(root/wheels):
             raise ValueError('The managed Hi3D runtime has not been installed.')
         if bool(dict(previous.get('low_poly', {})).get('blender')) != bool(blender) or (
             blender and Path(previous['low_poly']['blender']) != Path(blender)
@@ -214,13 +245,13 @@ def ensure(root, *, accepted, verify_only, uuid='', blender=''):
     atomic(paths, yaml_config(root, sources, manifest))
     candidate = cfg.with_name('.h-' + uuid4().hex[:8] + '.json')
     relative = lambda p: os.path.relpath(p,cfg.parent).replace('\\','/')
-    draft = dict(schema=1, managed_sources=True, wheel_lock=digest(root/WHEELS),
+    draft = dict(schema=1, managed_sources=True, wheel_lock=digest(root/wheels),
                  python=relative(python), comfy=relative(sources), model_paths=relative(paths),
                  weights=[dict(path=relative(p), bytes=e['bytes'], sha256=e['sha256'])
                           for p,e in managed_paths(root,manifest).items()])
     if blender:
         blender = str(Path(blender).resolve())
-        if not Path(blender).is_file() or Path(blender).name.lower() != 'blender.exe':
+        if not Path(blender).is_file() or Path(blender).name.lower() != blender_name:
             raise ValueError('The selected Blender executable is unavailable.')
         draft['low_poly'] = {'blender':blender}
     atomic(candidate, draft)
@@ -245,9 +276,13 @@ if __name__ == '__main__':
     parser.add_argument('--blender', default='')
     args = parser.parse_args()
     try:
-        if os.name != 'nt' or sys.version_info[:2] != (3,11) or sys.maxsize < 2**32:
-            raise ValueError("This Hi3D component requires Windows x64 and Studio managed Python 3.11.")
-        ensure(ROOT, accepted=args.accept_model_licenses, verify_only=args.verify_only,
+        if sys.version_info[:2] != (3,11) or sys.maxsize < 2**32:
+            raise ValueError('This Hi3D component requires Studio managed Python 3.11 x64.')
+        platform_files()
+        # Verification may use an existing Linux installation, but fresh model
+        # downloads still require explicit acceptance from the human operator.
+        accepted = args.accept_model_licenses or (sys.platform == 'linux' and args.verify_only)
+        ensure(ROOT, accepted=accepted, verify_only=args.verify_only,
                uuid=args.gpu_uuid, blender=args.blender)
         print('Hi3D CUDA runtime, sources, models and configured recipes verified.', flush=True)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:

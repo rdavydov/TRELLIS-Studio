@@ -103,3 +103,21 @@ The reduction, normal baking and merge stages follow PixelArtistry Hi3D04, linke
 retain their [MIT notice](../comfy_workflows/PIXELARTISTRY-HI3D-MIT-LICENSE.txt);
 external code and weights retain their own terms. A triangle target is not a
 guarantee of watertight geometry, rig readiness or engine compatibility.
+
+## Experimental Linux port (development branch)
+
+The intended first qualification target is Ubuntu 24.04 x86_64 with an NVIDIA
+driver compatible with CUDA 13.0. Studio uses a separate Linux CPython 3.11
+wheel lock and the same pinned graphs, node revisions and model hashes as the
+Windows component. Install build tools (including a C compiler for Triton), Node
+and npm, and `iproute2`. For Low Poly, configure the supported native Blender
+executable before adding Hi3D. A separate ComfyUI application is not required.
+
+Use `./install-studio.sh --with-hi3d --no-launch` to add Hi3D alongside the base
+Studio install, or also pass `--workshop-only` to skip the separate TRELLIS.2 base
+and UniRig installs. Review each model licence yourself. Add `--verify-only` to
+recheck installed dependencies and graph readiness without downloading models.
+Without Blender, the installer skips the Low Poly validation and leaves that
+profile unavailable. Do not treat a successful graph validation as a successful
+generation. A real GPU qualification and the rest of the Linux component port
+are still required. This flag does not change Windows Setup.

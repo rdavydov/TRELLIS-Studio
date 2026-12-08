@@ -718,3 +718,8 @@
 !/native_workflows/hi3d_comfy_lowpoly_1024.json
 !/tests/hi3d_lowpoly.py
 !/comfy_workflows/PIXELARTISTRY-HI3D-MIT-LICENSE.txt
+
+# Linux parity, isolated Hi3D component and optional import renderer
+!/import_blender_preview.py
+!/installer/requirements-comfy-hi3d-linux311.lock.txt
+!/tests/comfy_hi3d_linux_setup.py

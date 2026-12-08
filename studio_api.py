@@ -1199,6 +1199,8 @@ class StudioServices:
                 if not server_motion:self.g['require_idle']()
                 folder,record=self.available(identifier)
                 if operation=='reduce':
+                    if not self.g['find_blender']():
+                        raise HTTPException(503, 'Install or configure Blender to reduce a mesh.')
                     try:
                         info = reduction_mesh_info(folder/'model.glb')
                         if options['target_triangles'] >= info['triangles']:

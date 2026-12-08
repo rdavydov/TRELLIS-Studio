@@ -24,9 +24,11 @@ VERIFY_ONLY=false
 ACCEPT_DINOV3_LICENSE=false
 WORKSHOP_ONLY=false
 RIG_ONLY=false
+WITH_HI3D=false
+ACCEPT_HI3D_LICENSES=false
 
 usage() {
-    echo "Usage: $0 [--skip-rig] [--no-launch] [--plan] [--verify-only] [--accept-dinov3-license] [--workshop-only] [--rig-only]"
+    echo "Usage: $0 [--skip-rig] [--no-launch] [--plan] [--verify-only] [--accept-dinov3-license] [--workshop-only] [--rig-only] [--with-hi3d] [--accept-hi3d-licenses]"
     exit 1
 }
 
@@ -39,14 +41,37 @@ while [[ $# -gt 0 ]]; do
         --accept-dinov3-license) ACCEPT_DINOV3_LICENSE=true; shift ;;
         --workshop-only) WORKSHOP_ONLY=true; shift ;;
         --rig-only) RIG_ONLY=true; shift ;;
+        --with-hi3d) WITH_HI3D=true; shift ;;
+        --accept-hi3d-licenses) ACCEPT_HI3D_LICENSES=true; shift ;;
         --with-kimodo) echo "Kimodo is not supported on Linux yet." >&2; exit 1 ;;
         *) echo "Unknown option: $1"; usage ;;
     esac
 done
 
+if [ "$WITH_HI3D" = true ] && [ "$RIG_ONLY" = true ]; then
+    echo "--with-hi3d cannot be combined with --rig-only." >&2
+    exit 1
+fi
+if [ "$ACCEPT_HI3D_LICENSES" = true ] && [ "$WITH_HI3D" = false ]; then
+    echo "--accept-hi3d-licenses requires --with-hi3d." >&2
+    exit 1
+fi
+
 if [ "$PLAN" = true ]; then
     python3 -m json.tool "$MANIFEST"
     exit 0
+fi
+
+if [ "$WITH_HI3D" = true ] && [ "$VERIFY_ONLY" = false ] && [ "$ACCEPT_HI3D_LICENSES" = false ]; then
+    echo "Experimental Linux Hi3D includes multiple model licences. Read these files:"
+    printf '  %s\n' "$ROOT/licenses/Hi3D-1.0-LICENSE.md" "$ROOT/licenses/DINOv3-LICENSE.md" "$ROOT/licenses/FLUX.2-klein-base-9B-LICENSE.md"
+    echo "The bundled UltraTex model is non-commercial."
+    read -r -p 'After reading the terms, type ACCEPT to install Hi3D: ' ANSWER || ANSWER=""
+    if [ "$ANSWER" != ACCEPT ]; then
+        echo "Hi3D licences not accepted. No installation performed." >&2
+        exit 1
+    fi
+    ACCEPT_HI3D_LICENSES=true
 fi
 
 # Manifest reads
@@ -112,6 +137,19 @@ ARGS=("$ROOT/installer/setup.py" "--uv" "$UV")
 if ! "$PY" "${ARGS[@]}"; then
     echo "Installation did not complete. Fix the reported prerequisite and run the same command again." >&2
     exit 1
+fi
+
+if [ "$WITH_HI3D" = true ]; then
+    HI3D_PY="$ROOT/.venv/bin/python"
+    BLENDER="$(cd "$ROOT" && "$HI3D_PY" -B -c 'from studio_import import find_blender; print(find_blender() or "")')"
+    HI3D_ARGS=("$ROOT/installer/install_comfy_hi3d.py")
+    [ "$VERIFY_ONLY" = true ] && HI3D_ARGS+=("--verify-only")
+    [ "$ACCEPT_HI3D_LICENSES" = true ] && HI3D_ARGS+=("--accept-model-licenses")
+    [ -n "$BLENDER" ] && HI3D_ARGS+=("--blender" "$BLENDER")
+    if ! "$HI3D_PY" "${HI3D_ARGS[@]}"; then
+        echo "Hi3D installation or verification failed. Existing Studio data was left in place." >&2
+        exit 1
+    fi
 fi
 
 # Launch
