@@ -197,6 +197,34 @@ function Get-SetupGpu([string]$RequestedUuid, [switch]$AllowReselect) {
     return $gpus | Sort-Object -Property @{Expression='Supported';Descending=$true},@{Expression='MemoryMiB';Descending=$true},Uuid | Select-Object -First 1
 }
 
+function Get-SetupComfyHi3D([psobject]$Gpu) {
+    $result=[pscustomobject][ordered]@{Supported=$false; Status=''; VramNotice=''}
+    $driver=$null
+    if (-not $Gpu.Uuid) { $result.Status='Hi3D requires a selected NVIDIA CUDA GPU.'; return $result }
+    if (-not [version]::TryParse([string]$Gpu.Driver,[ref]$driver) -or $driver -lt [version]'580.0') {
+        $result.Status='Hi3D needs an NVIDIA R580 or newer driver for its separate CUDA 13 runtime.'
+        return $result
+    }
+    if ($Gpu.Compute -notin @('8.0','8.6','8.9','9.0','10.0','12.0') -or $Gpu.MemoryMiB -lt 8192) {
+        $result.Status='This candidate requires a compatible NVIDIA GPU with at least 8 GiB VRAM.'
+        return $result
+    }
+    $result.Supported=$true
+    $result.Status='Setup tests the exact CUDA runtime before downloading weights.'
+    if ($Gpu.MemoryMiB -lt 12000) {
+        $result.VramNotice='Below the 12 GB reference. Hi3D may exhaust GPU memory; use 1024 first.'
+    }
+    return $result
+}
+
+function Get-SetupComfyTermsHash {
+    $terms=Join-Path $PSScriptRoot 'comfy-hi3d-manifest.json'
+    if (-not (Test-Path -LiteralPath $terms -PathType Leaf)) {
+        $terms=Join-Path (Split-Path -Parent $PSScriptRoot) 'comfy-hi3d-manifest.json'
+    }
+    return (Get-FileHash -LiteralPath $terms -Algorithm SHA256).Hash
+}
+
 function Get-SetupHi3d([psobject]$Gpu) {
     $result=[pscustomobject][ordered]@{Supported=$false; Status=''; VramNotice=''}
     if (-not $Gpu.Supported) {
@@ -510,6 +538,12 @@ function Get-SetupInstallPlan([string]$Root) {
         Topos='topos' -in $requested
         Pixal3D='pixal3d' -in $requested
         UniRig='unirig' -in $requested
+        Animations='animations' -in $requested
+        RecommendComfyHi3D=(-not $state.comfy_hi3d_declined -and ((-not $existingInstallation -and -not $saved) -or 'trellis' -in $requested))
+        ComfyHi3D='comfy-hi3d' -in $requested
+        ComfyHi3DLicenseAccepted=if ($state.licenses.comfy_hi3d) {
+            try { $state.licenses.comfy_hi3d -ceq (Get-SetupComfyTermsHash) } catch { $false }
+        } else { $false }
         Hi3D='hi3d' -in $requested
         Hi3DLicenseAccepted=$hi3dAccepted
         MultiviewTexture='multiview-texture' -in $requested
@@ -535,6 +569,7 @@ function Get-SetupPreflight {
     return [pscustomobject][ordered]@{
         GPU=$gpu
         NativeWorkflows=(Get-SetupNativeWorkflows -Gpu $gpu)
+        ComfyHi3D=(Get-SetupComfyHi3D -Gpu $gpu)
         Hi3D=(Get-SetupHi3d -Gpu $gpu)
         MultiviewTexture=(Get-SetupMultiviewTexture -Gpu $gpu)
         UltraTex=(Get-SetupUltraTex -Gpu $gpu)

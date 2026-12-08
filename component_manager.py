@@ -18,6 +18,8 @@ import native_experimental
 COMPONENTS = {
     'workshop': ('Studio workshop', 'Model library, editing and export tools'),
     'animations': ('Animation library', 'Reusable motion clips'),
+    'blender': ('Blender', 'Mesh preparation and export'),
+    'comfy-hi3d': ('Hi3D generation', 'Isolated image-to-3D engine'),
     'trellis': ('TRELLIS.2', 'Image-to-3D generation'),
     'topos': ('TOPOS', 'Optional geometry generation'),
     'native-workflows': ('High Detail and Game Asset', 'Native generation workflows'),

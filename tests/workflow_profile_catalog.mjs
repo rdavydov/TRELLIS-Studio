@@ -176,3 +176,17 @@ test('Create starts on the ready Hi3D 1024 preset, otherwise keeps the server fa
   assert.equal(defaultCreateProfile([native,{...hi3d,workflow:{available:false}}],native.id,'game_d'),native.id);
   assert.equal(defaultCreateProfile([native],native.id,'game_d'),native.id);
 });
+
+test('base-only Create keeps just the standard fallback reselectable',()=>{
+  const base={id:'high_detail',builtin:true};
+  const figures={id:'figure_master',builtin:true};
+  const game={id:'game_asset_native',builtin:true};
+  const hi3d={id:'hi3d_comfy_1024',builtin:true,workflow:{available:false}};
+  const current=defaultCreateProfile([base,figures,game,hi3d],base.id,'game_d');
+  assert.equal(current,base.id);
+  assert.equal(isSelectableCreateProfile(base,current),true);
+  assert.equal(isSelectableCreateProfile(figures,current),false);
+  assert.equal(isSelectableCreateProfile(game,current),false);
+  const preferred=defaultCreateProfile([base,{...hi3d,workflow:{available:true}}],base.id,'game_d');
+  assert.equal(isSelectableCreateProfile(base,preferred),false);
+});

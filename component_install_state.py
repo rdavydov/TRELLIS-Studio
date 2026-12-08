@@ -15,6 +15,8 @@ from tempfile import NamedTemporaryFile
 
 COMPONENTS = (
     ('workshop', 'Workshop', ()), ('animations', 'Standard animations', ()),
+    ('blender', 'Blender', ()),
+    ('comfy-hi3d', 'Hi3D generation', ('comfy_hi3d',)),
     ('trellis', 'TRELLIS.2 generation', ('dinov3',)),
     ('topos', 'TOPOS face refinement', ('dinov3',)),
     ('native-workflows', 'High Detail and Game Asset', ('dinov3', 'flux', 'meshlib')),
@@ -91,6 +93,16 @@ def _terms(root):
                                   keys=('multiview_texture',),
                                   url='https://huggingface.co/stabilityai/stable-diffusion-2-1/blob/main/LICENSE-MODEL'),
     }
+    comfy_terms = root / 'installer/comfy-hi3d-manifest.json'
+    try:
+        model_terms = _json(comfy_terms)['model_terms']
+        valid = all(_hash(root / term['path']) == term['sha256'] for term in model_terms) and len(model_terms) == 3
+        expected = _hash(comfy_terms) if valid else None
+    except (OSError, KeyError, TypeError, ValueError):
+        expected = None
+    result['comfy_hi3d'] = dict(name='Hi3D generation model agreements', path='installer/comfy-hi3d-manifest.json',
+        expected=expected, keys=('comfy_hi3d',),
+        url='https://github.com/yoslo59/TRELLIS-Studio/blob/main/docs/COMFY_HI3D.md#terms-and-attribution')
     for identifier in ('kimodo', 'unimate'):
         manifest = root / ('installer/' + identifier + '-manifest.json')
         try:

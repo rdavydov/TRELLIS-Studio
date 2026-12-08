@@ -1,0 +1,146 @@
+[
+  {
+    "id": "comfy",
+    "revision": "2aa4d535a76e4b6acf6a94f263bc482430c396dd",
+    "url": "https://codeload.github.com/Comfy-Org/ComfyUI/zip/2aa4d535a76e4b6acf6a94f263bc482430c396dd",
+    "bytes": 13715707,
+    "sha256": "160f08f79ea1129c549f8f2149035d12b775d6d81a86e6091987988b34f96ee5",
+    "tree_sha256": "9d5a565f440087a6a3d7fd2edcffe862989e4c1ac225ba3f8d2791ac4f98c4ff",
+    "licenses": [
+      [
+        "LICENSE",
+        "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      ]
+    ]
+  },
+  {
+    "id": "Aero-Ex-ComfyUI-Hi3D",
+    "revision": "227d18f4fb8938e73ef5f4675a3656aa8d337f76",
+    "url": "https://codeload.github.com/Aero-Ex/ComfyUI-Hi3D/zip/227d18f4fb8938e73ef5f4675a3656aa8d337f76",
+    "bytes": 60446,
+    "sha256": "9936cd7f8ba43255212c480597f945608b6f4929c789ef22fb8806169e07eb92",
+    "tree_sha256": "54cf1f56c80ab47a64b17ff48429ad41b3c9868a04b02b47096b7aa6f0d87e10",
+    "licenses": [
+      [
+        "LICENSE",
+        "e7914ddbb068110d9f9e1e1283dd4bc23ec2a5223909b7fd2a2ca9a152d853fe"
+      ]
+    ]
+  },
+  {
+    "id": "comfyui_ultratex_modular",
+    "revision": "4dea3ff0c61e0ec0aa82808ffe2299f14089db92",
+    "url": "https://codeload.github.com/Mstafa-awad/UltraTex-ComfyUI-nodes/zip/4dea3ff0c61e0ec0aa82808ffe2299f14089db92",
+    "bytes": 1145626,
+    "sha256": "795b9fd5644098565a256835332056e6a39c598583750e9b42d2c61ee9a4de9a",
+    "tree_sha256": "e3b89f8329c912f76c8762408325ac2aef5c720b9ef39eebab7767c2ad460c71",
+    "licenses": [
+      [
+        "LICENSE",
+        "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      ]
+    ]
+  },
+  {
+    "id": "ComfyUI-GGUF",
+    "revision": "4dfc025e4be06ba9c210bd1189546f7af67f445d",
+    "url": "https://codeload.github.com/city96/ComfyUI-GGUF/zip/4dfc025e4be06ba9c210bd1189546f7af67f445d",
+    "bytes": 42093,
+    "sha256": "5b549a094dff9db0aa8d0a0aaf20d632ee1e2d7192309d10527a25c59d286355",
+    "tree_sha256": "327300fcebc386a3ca97254ff48b1f87f8a4de9fed1aa72efa9cdbc67ec3227f",
+    "licenses": [
+      [
+        "LICENSE",
+        "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      ]
+    ]
+  },
+  {
+    "id": "ComfyUI-Memory-Cleaner",
+    "revision": "3357282290278c96ffa0da180d43bc5eac5f2286",
+    "url": "https://codeload.github.com/Mstafa-awad/ComfyUI-Memory-Cleaner/zip/3357282290278c96ffa0da180d43bc5eac5f2286",
+    "bytes": 17599,
+    "sha256": "8f9ae37d87714e8009a5c3d864c5bcaa41f3cb749657a3ad077c7a8a4b8a2d99",
+    "tree_sha256": "560c7b06b400f39408deba430facdc8fcd7b12ac4771bee721b9efb39c16ecd6",
+    "licenses": [
+      [
+        "LICENSE",
+        "bf497d5a8d45cc78473df65f0780922baef09b1834bb57dfd9364b06763e8098"
+      ]
+    ]
+  },
+  {
+    "id": "LODTailor-The-Mesh-Trimmer-ComfyuiNode",
+    "revision": "3d25b7d4aa382fa5dac210eb5d8d0eadc4a4f183",
+    "url": "https://codeload.github.com/Mstafa-awad/LODTailor-The-Mesh-Trimmer-ComfyuiNode/zip/3d25b7d4aa382fa5dac210eb5d8d0eadc4a4f183",
+    "bytes": 19521529,
+    "sha256": "37d4f3cb7f7e115e35638857954114bc46db09b225606cdd43770098269b21a9",
+    "tree_sha256": "15a77cdec5bc09b28e8926911d55cf6401264e44b2125f85212e002fc0845186",
+    "licenses": [
+      [
+        "LICENSE",
+        "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      ],
+      [
+        "licenses/AEON-UNITY-TOOLS-MIT.txt",
+        "c66662df83d26e9f6d94cc74cb0525b2d6f4de5e6288c8110755e186c8d16244"
+      ],
+      [
+        "licenses/NUMPY-LICENSE.txt",
+        "2046a3130e50b11c01659b3a0d963e6ae0b7436ff8e89cbcfd9e87bc6112d595"
+      ],
+      [
+        "licenses/TRIMESH-MIT.txt",
+        "fe27b5ef8710676cc85255da28a32f394e2ef3f4ce47075a1c732a9ea1d7bd03"
+      ]
+    ]
+  },
+  {
+    "id": "LODTailor-Bake-Forger",
+    "revision": "f13589c22558e3ca49dfa87dce709233eb3cc86b",
+    "url": "https://codeload.github.com/Mstafa-awad/LODTailor-Bake-Forger/zip/f13589c22558e3ca49dfa87dce709233eb3cc86b",
+    "bytes": 51690,
+    "sha256": "72f12b2c213a69f131f966a3ba71573d0789bc53f821ff80a94415e55adab758",
+    "tree_sha256": "f3e87ee86b326c8f10a9a60d331562cf33da45f5fb7a4dd07e32c253ac7a3402",
+    "licenses": [
+      [
+        "LICENSE",
+        "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      ],
+      [
+        "licenses/AEON-UNITY-TOOLS-MIT.txt",
+        "15871974cf7e32f93c4d9265ad104c8d822255d0b8d21dbaa5a4e10d16fe4863"
+      ],
+      [
+        "licenses/COMFYUI-GPL-3.0-NOTICE.txt",
+        "7661b9a06bd0e55c8423f086180fe7615e578f022125cf0e594aa6b1d44418d8"
+      ],
+      [
+        "licenses/NUMPY-BSD-3-CLAUSE.txt",
+        "2d604316efdb4636260c0885119b07434a6520569744b10db2c767cf2c9827c8"
+      ],
+      [
+        "licenses/PILLOW-MIT-CMU.txt",
+        "4c20ee0c8e332d14439eebc6a06e71a7a57c34ab0c45977bcd6b2ec40e716c47"
+      ],
+      [
+        "licenses/PYTORCH-BSD-3-CLAUSE.txt",
+        "54f18d3cfc377de933ebbb367285edca88022e56ccf0aefdc2633ba884148bdc"
+      ]
+    ]
+  },
+  {
+    "id": "WTiVo-FastMergeByDistance",
+    "revision": "5392949165ceed1e74448b1949d6e0dc9b34dd92",
+    "url": "https://codeload.github.com/Mstafa-awad/WTiVo-FastMergeByDistance/zip/5392949165ceed1e74448b1949d6e0dc9b34dd92",
+    "bytes": 305328,
+    "sha256": "cc77e6b12fa06e43a82ab3e3078638621527a5b402a77f6bf79b1ee72fd0b902",
+    "tree_sha256": "c33aa9b1fd999e5acdf94d2dfd72c8affd01e76d9be79d2eaa7b640e2950d09e",
+    "licenses": [
+      [
+        "LICENSE",
+        "413e5441523e34c08835367060101d4659ad6b5368c56e5291655375c793917a"
+      ]
+    ]
+  }
+]

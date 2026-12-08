@@ -82,6 +82,15 @@ Var ServerRadio
 Var CreateDesktopShortcut
 Var DesktopCheckbox
 Var InstallHi3d
+Var InstallComfyHi3d
+Var RecommendComfyHi3d
+Var InstallStandardAnimations
+Var StandardAnimationsCheckbox
+Var ComfyHi3dSupported
+Var ComfyHi3dCheckbox
+Var ComfyHi3dTermsCheckbox
+Var AcceptComfyHi3dTerms
+Var SkipComfyHi3d
 Var Hi3dSupported
 Var SkipHi3d
 Var Hi3dCheckbox
@@ -128,6 +137,7 @@ Page custom ShowInstallMode SaveInstallMode
 Page custom ShowHardware SaveHardware
 Page custom ShowComponentMode SaveComponentMode
 Page custom ShowNativeWorkflowOptions SaveNativeWorkflowOptions
+Page custom ShowComfyHi3dOptions SaveComfyHi3dOptions
 Page custom ShowHi3dOptions SaveHi3dOptions
 Page custom ShowMultiviewTextureOptions SaveMultiviewTextureOptions
 Page custom ShowUltraTexOptions SaveUltraTexOptions
@@ -224,6 +234,11 @@ Function .onInit
   StrCpy $InstallServer "1"
   StrCpy $CreateDesktopShortcut "0"
   StrCpy $InstallHi3d "0"
+  StrCpy $InstallComfyHi3d "0"
+  StrCpy $RecommendComfyHi3d "0"
+  StrCpy $InstallStandardAnimations "0"
+  StrCpy $AcceptComfyHi3dTerms "0"
+  StrCpy $SkipComfyHi3d "0"
   StrCpy $SkipHi3d "0"
   StrCpy $AcceptHi3dLicenses "0"
   StrCpy $InstallMultiviewTexture "0"
@@ -330,6 +345,7 @@ Function RunHardwareProbe
   InitPluginsDir
   File /oname=$PLUGINSDIR\Setup-Preflight.ps1 "${PAYLOAD_ROOT}\installer\windows\Setup-Preflight.ps1"
   File /oname=$PLUGINSDIR\gpu-runtime-profiles.json "${PAYLOAD_ROOT}\installer\gpu-runtime-profiles.json"
+  File /oname=$PLUGINSDIR\comfy-hi3d-manifest.json "${PAYLOAD_ROOT}\installer\comfy-hi3d-manifest.json"
   File /oname=$PLUGINSDIR\unimate-manifest.json "${PAYLOAD_ROOT}\installer\unimate-manifest.json"
   Delete "$PLUGINSDIR\preflight.ini"
   nsExec::ExecToStack /TIMEOUT=30000 '"${SETUP_SYSTEM_DIR}\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\Setup-Preflight.ps1" -Action Probe -InstallRoot "$INSTDIR" -OutputPath "$PLUGINSDIR\preflight.ini"'
@@ -349,6 +365,10 @@ Function ShowHardware
     ${EndIf}
     ReadINIStr $InstallPixal3D "$PLUGINSDIR\preflight.ini" "Plan" "Pixal3D"
     ReadINIStr $InstallUniRig "$PLUGINSDIR\preflight.ini" "Plan" "UniRig"
+    ReadINIStr $RecommendComfyHi3d "$PLUGINSDIR\preflight.ini" "Plan" "RecommendComfyHi3D"
+    ReadINIStr $InstallStandardAnimations "$PLUGINSDIR\preflight.ini" "Plan" "Animations"
+    ReadINIStr $InstallComfyHi3d "$PLUGINSDIR\preflight.ini" "Plan" "ComfyHi3D"
+    ReadINIStr $AcceptComfyHi3dTerms "$PLUGINSDIR\preflight.ini" "Plan" "ComfyHi3DLicenseAccepted"
     ReadINIStr $InstallHi3d "$PLUGINSDIR\preflight.ini" "Plan" "Hi3D"
     ReadINIStr $AcceptHi3dLicenses "$PLUGINSDIR\preflight.ini" "Plan" "Hi3DLicenseAccepted"
     ReadINIStr $InstallMultiviewTexture "$PLUGINSDIR\preflight.ini" "Plan" "MultiviewTexture"
@@ -456,7 +476,7 @@ Function ShowHardware
   ${NSD_OnClick} $0 BrowseBlender
   ${NSD_CreateLabel} 0 108u 100% 19u "$BlenderSummary"
   Pop $BlenderStatusLabel
-  ${NSD_CreateLabel} 0 128u 100% 11u "Leave blank to configure Blender later."
+  ${NSD_CreateLabel} 0 126u 100% 18u "If missing, Setup downloads a private Blender (about 406 MB)."
   Pop $0
   nsDialogs::Show
 FunctionEnd
@@ -514,8 +534,11 @@ Function ShowComponentMode
   Pop $Pixal3DCheckbox
   ${NSD_CreateCheckbox} 0 63u 100% 13u "UniRig skeleton and skinning  (WSL2 and Blender)"
   Pop $UniRigCheckbox
-  ${NSD_CreateCheckbox} 0 80u 100% 13u "TOPOS face refinement  (3.49 GB of models)"
+  ${NSD_CreateCheckbox} 0 80u 60% 13u "TOPOS refinement (3.49 GB)"
   Pop $ToposCheckbox
+  ${NSD_CreateCheckbox} 58% 80u 42% 13u "Standard animation clips"
+  Pop $StandardAnimationsCheckbox
+  ${NSD_SetState} $StandardAnimationsCheckbox $InstallStandardAnimations
   ${If} $GpuSupported != "1"
     StrCpy $InstallTrellis "0"
     StrCpy $InstallPixal3D "0"
@@ -588,6 +611,7 @@ Function SelectTrellisDependency
 FunctionEnd
 
 Function SaveComponentMode
+  ${NSD_GetState} $StandardAnimationsCheckbox $InstallStandardAnimations
   ${NSD_GetState} $TrellisCheckbox $InstallTrellis
   ${NSD_GetState} $Pixal3DCheckbox $InstallPixal3D
   ${NSD_GetState} $ToposCheckbox $InstallTopos
@@ -706,6 +730,72 @@ FunctionEnd
 
 Function OpenHi3dClipTerms
   ExecShell "open" "https://huggingface.co/openai/clip-vit-large-patch14/tree/32bd64288804d66eefd0ccbe215aa642df71cc41"
+FunctionEnd
+
+Function ComfyHi3dChoiceChanged
+  ${NSD_GetState} $ComfyHi3dCheckbox $InstallComfyHi3d
+  EnableWindow $ComfyHi3dTermsCheckbox $InstallComfyHi3d
+FunctionEnd
+
+Function OpenComfyHi3dTerms
+  ExecShell "open" "https://github.com/yoslo59/TRELLIS-Studio/blob/main/docs/COMFY_HI3D.md#terms-and-attribution"
+FunctionEnd
+
+Function ShowComfyHi3dOptions
+  !insertmacro MUI_HEADER_TEXT "Optional Hi3D generation" "High Detail 1024, 1536 and experimental Low Poly."
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateCheckbox} 0 3u 100% 15u "Install Hi3D generation"
+  Pop $ComfyHi3dCheckbox
+  ${NSD_OnClick} $ComfyHi3dCheckbox ComfyHi3dChoiceChanged
+  ${NSD_CreateLabel} 13u 20u -13u 34u "Studio downloads a private CUDA 13 engine. No separate ComfyUI app is needed. About 33.5 GB of model files on a fresh install, plus runtime and working space. Low Poly also needs Blender."
+  Pop $0
+  ReadINIStr $ComfyHi3dSupported "$PLUGINSDIR\preflight.ini" "ComfyHi3D" "Supported"
+  ReadINIStr $1 "$PLUGINSDIR\preflight.ini" "ComfyHi3D" "Status"
+  ReadINIStr $2 "$PLUGINSDIR\preflight.ini" "ComfyHi3D" "VramNotice"
+  ${If} $ComfyHi3dSupported == "1"
+  ${AndIf} $RecommendComfyHi3d == "1"
+    StrCpy $InstallComfyHi3d "1"
+  ${EndIf}
+  ${NSD_CreateLabel} 13u 55u -13u 18u "$1"
+  Pop $0
+  ${NSD_CreateLabel} 13u 75u -13u 20u "$2"
+  Pop $0
+  ${NSD_CreateLink} 13u 96u 100% 11u "Read all model terms, including FLUX non-commercial terms"
+  Pop $0
+  ${NSD_OnClick} $0 OpenComfyHi3dTerms
+  ${NSD_CreateCheckbox} 0 110u 100% 24u "I have read and accept the listed Hi3D, DINO, CLIP and FLUX model terms."
+  Pop $ComfyHi3dTermsCheckbox
+  ${If} $ComfyHi3dSupported != "1"
+    StrCpy $InstallComfyHi3d "0"
+    EnableWindow $ComfyHi3dCheckbox 0
+  ${EndIf}
+  ${If} $AcceptComfyHi3dTerms != "1"
+    StrCpy $AcceptComfyHi3dTerms "0"
+  ${EndIf}
+  ${NSD_SetState} $ComfyHi3dCheckbox $InstallComfyHi3d
+  ${NSD_SetState} $ComfyHi3dTermsCheckbox $AcceptComfyHi3dTerms
+  EnableWindow $ComfyHi3dTermsCheckbox $InstallComfyHi3d
+  nsDialogs::Show
+FunctionEnd
+
+Function SaveComfyHi3dOptions
+  StrCpy $RecommendComfyHi3d "0"
+  ${NSD_GetState} $ComfyHi3dCheckbox $InstallComfyHi3d
+  ${NSD_GetState} $ComfyHi3dTermsCheckbox $AcceptComfyHi3dTerms
+  StrCpy $SkipComfyHi3d "0"
+  ${If} $ComfyHi3dSupported == "1"
+  ${AndIf} $InstallComfyHi3d == "0"
+    StrCpy $SkipComfyHi3d "1"
+  ${EndIf}
+  ${If} $InstallComfyHi3d == "1"
+  ${AndIf} $AcceptComfyHi3dTerms != "1"
+    MessageBox MB_ICONEXCLAMATION "Accept the model terms, or clear the optional Hi3D selection." /SD IDOK
+    Abort
+  ${EndIf}
 FunctionEnd
 
 Function ShowHi3dOptions
@@ -1217,6 +1307,17 @@ Section "${SETUP_NAME}"
       StrCpy $ComponentsArgument "$ComponentsArgument,ultratex"
     ${EndIf}
   ${EndIf}
+  IfSilent portable_blender_done
+  ${If} $BlenderReady != "1"
+    StrCpy $ComponentsArgument "$ComponentsArgument,blender"
+  ${EndIf}
+  portable_blender_done:
+  ${If} $InstallStandardAnimations == "1"
+    StrCpy $ComponentsArgument "$ComponentsArgument,animations"
+  ${EndIf}
+  ${If} $InstallComfyHi3d == "1"
+    StrCpy $ComponentsArgument "$ComponentsArgument,comfy-hi3d"
+  ${EndIf}
   ${If} $ComponentsArgument != ""
     StrCpy $HardwareArguments '-Components "$ComponentsArgument"'
     ${If} $GpuUuid != ""
@@ -1243,6 +1344,17 @@ Section "${SETUP_NAME}"
     StrCpy $HardwareArguments "$HardwareArguments -AcceptHi3dModelLicenses"
   ${ElseIf} $SkipHi3d == "1"
     StrCpy $HardwareArguments "$HardwareArguments -SkipHi3d"
+  ${EndIf}
+  IfSilent standard_animation_choice_done
+  ${If} $InstallStandardAnimations != "1"
+    StrCpy $HardwareArguments "$HardwareArguments -SkipStandardAnimations"
+  ${EndIf}
+  standard_animation_choice_done:
+  ${If} $InstallComfyHi3d == "1"
+  ${AndIf} $AcceptComfyHi3dTerms == "1"
+    StrCpy $HardwareArguments "$HardwareArguments -AcceptComfyHi3dModelLicenses"
+  ${ElseIf} $SkipComfyHi3d == "1"
+    StrCpy $HardwareArguments "$HardwareArguments -SkipComfyHi3d"
   ${EndIf}
   ${If} $InstallMultiviewTexture == "1"
   ${AndIf} $AcceptMultiviewTextureLicenses == "1"

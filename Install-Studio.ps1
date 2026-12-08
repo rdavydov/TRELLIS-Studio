@@ -1,4 +1,4 @@
-param([switch]$SkipRig,[switch]$NoLaunch,[switch]$Plan,[switch]$VerifyOnly,[switch]$AcceptDinoV3License,[string]$WslDistribution='Ubuntu-22.04',[switch]$WorkshopOnly,[switch]$RigOnly,
+param([switch]$SkipRig,[switch]$NoLaunch,[switch]$Plan,[switch]$VerifyOnly,[switch]$AcceptDinoV3License,[string]$WslDistribution='Ubuntu-22.04',[switch]$WorkshopOnly,[switch]$RigOnly,[switch]$SkipStandardAnimations,
       [switch]$WithKimodo,[switch]$AcceptKimodoModelLicenses,[string]$KimodoDistribution='')
 $ErrorActionPreference='Stop'
 $taskRoot=$PSScriptRoot
@@ -47,6 +47,7 @@ if ($SkipRig) { $taskArguments+='--skip-rig' }
 if ($VerifyOnly) { $taskArguments+='--verify-only' }
 if ($WorkshopOnly) { $taskArguments+='--workshop-only' }
 if ($RigOnly) { $taskArguments+='--rig-only' }
+if ($SkipStandardAnimations) { $taskArguments+='--skip-standard-animations' }
 & $taskPython @taskArguments
 if ($LASTEXITCODE -ne 0) { throw 'Installation did not complete. Fix the reported prerequisite and run the same command again.' }
 if ($WithKimodo) {

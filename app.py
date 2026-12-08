@@ -442,6 +442,10 @@ def installation_observations():
 
     observe('native-workflows', native_components, 'available')
     observe('hi3d', lambda: hi3d_status(ROOT), 'available')
+    from hi3d_comfy import runtime_status as comfy_hi3d_status
+    observe('comfy-hi3d', lambda: comfy_hi3d_status('hi3d_comfy_1024'), 'available')
+    from studio_import import find_blender as component_blender
+    observations['blender'] = dict(ready=bool(component_blender()), reason='Configure a compatible Blender executable.')
     observe('multiview-texture', multiview_texture_capability, 'available')
     observe('ultratex', ultratex_texture_capability, 'available')
     def topos_component():
