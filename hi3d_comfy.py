@@ -476,8 +476,25 @@ def run_profile(profile_id, image_path, output_path, job_dir, progress=None, *,
     return receipt
 
 
+def _adapt_vision_paths(prompt, separator=os.sep):
+    """Match ComfyUI's native clip_vision names without changing stored recipes."""
+    if separator != '/':
+        return
+    pinned = {
+        r'dinov2-large\model.safetensors': 'dinov2-large/model.safetensors',
+        r'clip-vit-large-patch14\model.safetensors': 'clip-vit-large-patch14/model.safetensors',
+    }
+    for node in prompt.values():
+        if node['class_type'] == 'CLIPVisionLoader':
+            inputs = node['inputs']
+            name = inputs.get('clip_name')
+            if isinstance(name, str) and name in pinned:
+                inputs['clip_name'] = pinned[name]
+
+
 def _child(task_path):
     task, work = _read(task_path), task_path.parent
+    _adapt_vision_paths(task['prompt'])
     comfy_directory = Path(task['runtime']['comfy'])
     sys.path.insert(0, str(comfy_directory))
     sys.argv = [str(comfy_directory / 'main.py'), '--base-directory', str(work),

@@ -32,6 +32,22 @@ class LinuxSetup(unittest.TestCase):
             self.assertNotRegex(row, 'win_amd64|macosx|aarch64')
             self.assertRegex(row, r' @ https://\S+\.whl --hash=sha256:[a-f0-9]{64}$')
 
+    def test_pinned_vision_filenames_adapt_only_on_linux(self):
+        from copy import deepcopy
+        from hi3d_comfy import _adapt_vision_paths
+        prompt = {
+            '37': {'class_type': 'CLIPVisionLoader', 'inputs': {'clip_name': r'dinov2-large\model.safetensors'}},
+            '38': {'class_type': 'CLIPVisionLoader', 'inputs': {'clip_name': r'clip-vit-large-patch14\model.safetensors'}},
+            'other': {'class_type': 'Text', 'inputs': {'clip_name': r'dinov2-large\model.safetensors'}},
+        }
+        original = deepcopy(prompt)
+        _adapt_vision_paths(prompt, separator='\\')
+        self.assertEqual(prompt, original)
+        _adapt_vision_paths(prompt, separator='/')
+        self.assertEqual(prompt['37']['inputs']['clip_name'], 'dinov2-large/model.safetensors')
+        self.assertEqual(prompt['38']['inputs']['clip_name'], 'clip-vit-large-patch14/model.safetensors')
+        self.assertEqual(prompt['other'], original['other'])
+
     def test_linux_gpu_precheck(self):
         with patch.object(setup.shutil, 'which', return_value='/usr/bin/nvidia-smi'):
             for code, output in [(1, ''), (0, 'No devices were found')]:
