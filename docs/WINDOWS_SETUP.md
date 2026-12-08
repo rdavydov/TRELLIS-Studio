@@ -9,13 +9,15 @@ treat a SHA-256 checksum as an Authenticode signature.
 
 1. Run Setup. The default folder is `%LOCALAPPDATA%\Programs\TRELLIS Studio`.
    First choose **TRELLIS Desktop (single user)** or **TRELLIS Server (multi-user)**.
-   Both Server and Desktop include the Workshop and its standard animation files.
+   Both Server and Desktop include the Workshop. Standard animation clips are optional.
    Server setup includes initial administrator creation and an access choice
    covering local use, LAN HTTPS or automatic Internet HTTPS. See
    [TRELLIS Server](SERVER.md) for network settings.
    Review the NVIDIA GPU, driver and VRAM on **Check this PC**. Use **Browse**
-   to choose `blender.exe` when needed. Select **TRELLIS.2 image-to-3D** for
-   local generation. On a fresh installation with a supported GPU, **High
+   to choose `blender.exe` when needed. **Hi3D generation** is recommended on
+   compatible Windows systems after explicit model consent and does not require
+   a separate ComfyUI installation. To install the separate standard TRELLIS.2
+   path, select **TRELLIS.2 image-to-3D**. On a fresh installation with a supported GPU, **High
    Detail and Game Asset** is selected on the next page. Review and accept both
    the FLUX.2 Klein 9B and MeshLib terms to install the two native workflows with
    UltraTex.
