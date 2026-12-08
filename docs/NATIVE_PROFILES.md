@@ -187,3 +187,20 @@ The one CPU mask is shared by geometry preparation and UltraTex, so geometry wai
 for it before loading its model weights. Existing geometry/material settings do
 not otherwise change. Inspect the captured cutout and conditioning image: masks
 can still remove fine features. Save a profile copy to retain an explicit choice.
+
+### Linux Pixal3D development staging
+
+On Linux x86_64, use the Studio CPython 3.11 interpreter in an isolated test
+checkout to stage the pinned Pixal3D source and wheel overlay:
+
+```bash
+./.venv/bin/python -B pixal3d_setup.py --prepare-linux-runtime
+```
+
+This step installs no model weights, does not alter Studio's Python environment,
+and does not qualify or enable any generation profile. The Linux overlay pins
+the upstream wheel hashes separately. It uses PyAV 18.1.1 because 18.1.0 was
+yanked; the existing Windows installer and pins are unchanged. The native
+CUDA/O-Voxel environment, the standalone UltraTex path and mesh finishing still
+require separate qualification. The pinned Windows WTiVo build is not a Linux
+runtime; do not treat the low-poly merge fallback as equivalent.
