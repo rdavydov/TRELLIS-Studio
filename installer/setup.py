@@ -551,6 +551,14 @@ def pinned_checkout(git, commit, dest):
     if head!=commit:raise RuntimeError(f'{dest.name} source is at {head}, expected {commit}. Delete .build and run again.')
 
 
+def linux_cuda_include_path(site_packages, previous=''):
+    """Use headers shipped by the selected PyTorch CUDA wheels when needed."""
+    site = Path(site_packages).resolve()
+    pinned = (str(path) for path in sorted((site / 'nvidia').glob('*/include'))
+              if path.is_dir() and path.resolve().is_relative_to(site))
+    return os.pathsep.join(dict.fromkeys((*pinned, *filter(None, previous.split(os.pathsep)))))
+
+
 def build_linux_extensions(uv, python, plan, plan_id):
     """Linux has no prebuilt Studio wheels: compile the CUDA extensions for the selected GPU."""
     cuda_home=Path(os.environ.get('CUDA_HOME','/usr/local/cuda'))
@@ -561,6 +569,14 @@ def build_linux_extensions(uv, python, plan, plan_id):
     capability=subprocess.check_output([str(python),'-c','import torch;print("%d.%d"%torch.cuda.get_device_capability())'],text=True,cwd=ROOT).strip()
     env=dict(os.environ,CUDA_HOME=str(cuda_home),TORCH_CUDA_ARCH_LIST=os.environ.get('TORCH_CUDA_ARCH_LIST',capability),MAX_JOBS=os.environ.get('MAX_JOBS','8'))
     env['PATH']=str(cuda_home/'bin')+os.pathsep+env.get('PATH','')
+    site_packages = subprocess.check_output(
+        [str(python), '-I', '-B', '-c', 'import sysconfig; print(sysconfig.get_path("purelib"))'],
+        text=True, cwd=ROOT).strip()
+    if not Path(site_packages).is_absolute():
+        raise RuntimeError('Could not locate the selected Python environment for CUDA compilation.')
+    includes = linux_cuda_include_path(site_packages, env.get('CPATH', ''))
+    if includes:
+        env['CPATH'] = includes
     patched=bool(plan.get('cxx_standard') or plan.get('drop_pascal'))
     build=ROOT/'.build'/plan_id if patched else ROOT/'.build'
     build.mkdir(parents=True,exist_ok=True)
