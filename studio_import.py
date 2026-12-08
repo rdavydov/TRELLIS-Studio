@@ -43,8 +43,11 @@ def find_blender():
     candidates = sorted(Path(program_files).glob('Blender Foundation/Blender */blender.exe'), reverse=True)
     if candidates:
         return candidates[0]
-    bundled = runtime.parent.parent / '.tools/blender-5.2.2/blender.exe'
-    return bundled if bundled.is_file() else None
+    for version in ('5.2.5', '5.2.2'):
+        bundled = runtime.parent.parent / f'.tools/blender-{version}/blender.exe'
+        if bundled.is_file():
+            return bundled
+    return None
 
 def validate_glb(path):
     """Reject incomplete containers and external references before opening them."""

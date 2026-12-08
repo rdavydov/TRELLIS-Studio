@@ -10,8 +10,11 @@ import {isHi3dWorkflow, hi3dBudget, applyHi3dProfileMessages} from './hi3d-workf
 // Only hide these built-ins from the Create picker. Stored jobs, API recipes
 // and guided entry points still resolve their original profile IDs.
 const hiddenCreateProfileIds=new Set(['high_detail','figure_master','game_asset_native']);
-export function isSelectableCreateProfile(profile){
-  return !profile.retired&&!(profile.builtin&&hiddenCreateProfileIds.has(profile.id));
+export function isSelectableCreateProfile(profile,defaultId){
+  // When neither Hi3D nor native High Detail is available, the server's standard
+  // fallback must remain reselectable. The other retired picker entries stay hidden.
+  const standardFallback=defaultId==='high_detail'&&profile.id===defaultId;
+  return !profile.retired&&!(profile.builtin&&hiddenCreateProfileIds.has(profile.id)&&!standardFallback);
 }
 export function defaultCreateProfile(profiles, serverStartup, serverDefault){
   const active=profiles.filter(profile=>!profile.retired);
@@ -501,8 +504,9 @@ export async function createProfileControls(advanced,{changed=()=>{},usePixal=()
     $('profileChoice').replaceChildren();
     for(const builtin of [true,false]){
       const group=document.createElement('optgroup');group.label=builtin?'Built-in profiles':'My profiles';
-      for(const p of profiles.filter(p=>isSelectableCreateProfile(p)&&p.builtin===builtin)){
-        const name=(p.builtin&&profileNames[p.id])||p.name;
+      for(const p of profiles.filter(p=>isSelectableCreateProfile(p,serverStartup)&&p.builtin===builtin)){
+        const name=p.builtin&&p.id==='high_detail'&&serverStartup===p.id
+          ? 'TRELLIS.2 Standard' : (p.builtin&&profileNames[p.id])||p.name;
         const count=p.workflow?.target_faces??p.settings.triangles;
         const target=p.settings.master_finishing==='none'?'Full mesh':count>0
           ? new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2}).format(count)+' tris':'Dense mesh';

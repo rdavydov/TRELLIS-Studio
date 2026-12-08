@@ -30,6 +30,7 @@ $taskDocFiles=@('docs/API.md','docs/MCP.md','docs/DEPENDENCIES.json','docs/WINDO
     'docs/FACE_REFINEMENT.md','docs/SCULPT_WORKSHOP.md','docs/SCULPT_REPAIR_PLAN.md','docs/GENERATION_REFERENCE_DIAGNOSTICS.md',
     'docs/INSTALLATION_COMPONENTS.md','docs/COMFY_HI3D.md','docs/COMFY_HI3D_PROVENANCE.md',
     'docs/screenshots/sculpt-workshop-3.19.0.png',
+    'docs/screenshots/mara-hi3d-low-poly-pbr.png','docs/screenshots/mara-hi3d-low-poly-wireframe.png',
     ('docs/RELEASE_'+$taskPackage.version+'.md'))
 $taskFiles=@(git -C $taskRoot -c core.quotePath=false ls-files --cached --others --exclude-standard)
 if ($LASTEXITCODE -ne 0) { throw 'Could not read the TRELLIS Studio public source allowlist.' }
@@ -118,6 +119,8 @@ $taskRequired+=@('gpu_runtime.py','installer/windows/Setup-Preflight.ps1',
     'UniRig/check-runtime.py','UniRig/runtime.sh','UniRig/runtime-profile.py',
     'installer/windows/trellis-welcome.bmp','installer/requirements-unirig-blackwell.txt',
     'installer/prepare_unirig_bpy.py','UniRig/run-skin-inference.py')
+$taskRequired+=@('installer/install_blender.py','installer/install_comfy_hi3d.py','installer/hi3d_cuda_probe.py','installer/comfy-hi3d-sources.lock.json',
+    'installer/requirements-comfy-hi3d-win311.lock.txt','hi3d_setup_sources.py','hi3d_setup_inventory.py')
 $taskRequired+=@('studio_model_assets.py','installer/install_native_workflows.py','installer/native_workflow_install_common.py',
     'installer/native_workflow_python.py','installer/install_native_high_detail.py',
     'installer/install_native_game_geometry.py','installer/install_native_ultratex.py',

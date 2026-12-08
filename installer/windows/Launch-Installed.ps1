@@ -10,6 +10,9 @@ param(
     [switch]$SkipUniMate,
     [switch]$AcceptHi3dModelLicenses,
     [switch]$SkipHi3d,
+    [switch]$AcceptComfyHi3dModelLicenses,
+    [switch]$SkipComfyHi3d,
+    [switch]$SkipStandardAnimations,
     [switch]$AcceptMultiviewTextureModelLicenses,
     [switch]$SkipMultiviewTexture,
     [switch]$AcceptUltraTexModelLicenses,
@@ -123,6 +126,8 @@ if ($Mode -ne 'Workshop' -or $taskNeedsWorkshop -or $WithKimodo -or $WithUniMate
                 WithKimodo=$WithKimodo; AcceptKimodoModelLicenses=$AcceptKimodoModelLicenses
                 WithUniMate=$WithUniMate; AcceptUniMateModelLicenses=$AcceptUniMateModelLicenses; SkipUniMate=$SkipUniMate
                 AcceptHi3dModelLicenses=$AcceptHi3dModelLicenses; SkipHi3d=$SkipHi3d
+                AcceptComfyHi3dModelLicenses=$AcceptComfyHi3dModelLicenses; SkipComfyHi3d=$SkipComfyHi3d
+                SkipStandardAnimations=$SkipStandardAnimations
                 AcceptMultiviewTextureModelLicenses=$AcceptMultiviewTextureModelLicenses
                 SkipMultiviewTexture=$SkipMultiviewTexture
                 AcceptUltraTexModelLicenses=$AcceptUltraTexModelLicenses; SkipUltraTex=$SkipUltraTex

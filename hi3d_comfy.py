@@ -121,16 +121,28 @@ def _runtime(profile_id, config_path=None):
             runtime['blender'] = str(blender)
             pins.update(LOW_POLY_PINS)
         runtime['nodes'] = [name for name in pins if name != 'comfy']
-        for name, revision in pins.items():
-            folder = comfy if name == 'comfy' else comfy / 'custom_nodes' / name
-            if _revision(folder) != revision:
-                raise ValueError('The Hi3D component needs its pinned source revision. Repair the component.')
+        if config.get('managed_sources') is True:
+            from hi3d_setup_sources import lock
+            if comfy.parent.parent != path.parent.parent / 'rt':
+                raise ValueError('The managed Hi3D component has an unexpected source location.')
+            locks = {item['id']: item['revision'] for item in lock(ROOT)}
+            if any(locks.get(name) != revision for name, revision in pins.items()):
+                raise ValueError('The managed Hi3D component needs its pinned source revision. Repair the component.')
+            runtime['managed_pins'] = pins
+        else:
+            for name, revision in pins.items():
+                folder = comfy if name == 'comfy' else comfy / 'custom_nodes' / name
+                if _revision(folder) != revision:
+                    raise ValueError('The Hi3D component needs its pinned source revision. Repair the component.')
         manifest = _read(ROOT / 'installer' / 'comfy-hi3d-manifest.json')
         expected_recipe = ((ROOT / 'hi3d_lowpoly_recipe.sha256').read_text(encoding='utf-8').strip()
             if profile_id == LOW_POLY else next(item['sha256'] for item in manifest['recipes'] if item['profile_id'] == profile_id))
         if _sha(recipe_path(profile_id)) != expected_recipe:
             raise ValueError('The Hi3D workflow differs from its pinned recipe.')
         expected = {(path.parent.parent / item['path']).resolve(): item for item in manifest['models']}
+        if config.get('managed_sources') is True:
+            from hi3d_setup_inventory import managed_paths
+            expected = managed_paths(path.parent.parent, manifest)
         configured = {(path.parent / item['path']).resolve(): item for item in config['weights']}
         if set(configured) != set(expected) or len(config['weights']) != len(expected):
             raise ValueError('The Hi3D component requires its complete pinned model inventory.')
@@ -141,7 +153,7 @@ def _runtime(profile_id, config_path=None):
             runtime['verified_weights'].append((str(weight), item['bytes'], weight.stat().st_mtime_ns,
                                                 expected[weight]['sha256']))
         runtime['weights'] = config['weights']
-        runtime['verification_cache'] = str(path.with_name('comfy-hi3d-verified.json') if config_path is None
+        runtime['verification_cache'] = str(path.with_name('comfy-hi3d-verified.json') if path.name == CONFIG_PATH.name
                                       else path.with_suffix('.verified.json'))
         return runtime
     except (OSError, KeyError, TypeError, StopIteration, json.JSONDecodeError) as error:
@@ -171,11 +183,13 @@ def _environment(work):
         if not key.startswith(('TRELLIS_', 'UTX_')) and key not in {
             'PYTHONPATH', 'PYTHONHOME', 'PYTORCH_CUDA_ALLOC_CONF', 'PYTORCH_ALLOC_CONF',
             'ATTN_BACKEND', 'SPARSE_ATTN_BACKEND', 'TORCHDYNAMO_DISABLE'}}
-    environment.update(PYTHONNOUSERSITE='1', PYTHONUTF8='1', PYTHONIOENCODING='utf-8',
+    environment.update(PYTHONNOUSERSITE='1', PYTHONDONTWRITEBYTECODE='1', PYTHONUTF8='1', PYTHONIOENCODING='utf-8',
         HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1',
         DO_NOT_TRACK='1', OMP_NUM_THREADS='4', MKL_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4',
         TMP=str(work / 'scratch'), TEMP=str(work / 'scratch'),
-        TRITON_CACHE_DIR=str(work / 'triton'), TORCHINDUCTOR_CACHE_DIR=str(work / 'inductor'))
+        TRITON_CACHE_DIR=str(work / 'triton'), TORCHINDUCTOR_CACHE_DIR=str(work / 'inductor'),
+        # Numba's UV kernels otherwise write into the pinned ComfyUI source tree.
+        NUMBA_CACHE_DIR=str(work / 'n'))
     return environment
 
 
@@ -295,6 +309,9 @@ def _run_phase(profile_id, image_path, output_path, job_dir, progress=None, *, p
     initial = {'geometry': 3, 'uv': 58, 'prompts': 64, 'materials': 69}[phase]
     if phase == 'geometry':
         progress('Checking the pinned Hi3D and UltraTex models', 2)
+    if runtime.get('managed_pins'):
+        from hi3d_setup_sources import verify
+        verify(ROOT, Path(runtime['comfy']), runtime['managed_pins'])
     verify_models(runtime, cancelled)
     job.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='hi3d-comfy-', dir=job, ignore_cleanup_errors=True) as temporary:

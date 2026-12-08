@@ -37,7 +37,7 @@ function Invoke-GuidedSetupCommand([string]$Executable,[string[]]$Arguments) {
             if ($_ -is [Management.Automation.ErrorRecord] -and $_.FullyQualifiedErrorId -notmatch '^NativeCommandErrorMessage') {
                 $lastError=$line
             }
-            if ($line -match '^(INSTALLATION STOPPED|PIXAL3D SETUP STOPPED|TOPOS SETUP STOPPED|HI3D SETUP STOPPED|MULTIVIEW TEXTURE SETUP STOPPED|ULTRATEX SETUP STOPPED|NATIVE WORKFLOWS SETUP STOPPED|Kimodo installation failed|UniMate installation failed|UniMate setup)\s*:') {
+            if ($line -match '^(INSTALLATION STOPPED|COMFY HI3D SETUP STOPPED|BLENDER SETUP STOPPED|PIXAL3D SETUP STOPPED|TOPOS SETUP STOPPED|HI3D SETUP STOPPED|MULTIVIEW TEXTURE SETUP STOPPED|ULTRATEX SETUP STOPPED|NATIVE WORKFLOWS SETUP STOPPED|Kimodo installation failed|UniMate installation failed|UniMate setup)\s*:') {
                 $lastError=$line
             }
             Write-Host $line
@@ -75,6 +75,50 @@ function Invoke-GuidedComponent([string]$Component,[scriptblock]$Install,[script
     }
 }
 
+function Test-GuidedVcRuntime {
+    # Query the 64-bit view even if a repair shortcut was started from a 32-bit host.
+    $base=[Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,[Microsoft.Win32.RegistryView]::Registry64)
+    try {
+        $key=$base.OpenSubKey('SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64')
+        if (-not $key) { return $false }
+        try {
+            $version=$null
+            return ($key.GetValue('Installed',0) -eq 1 -and
+                    [version]::TryParse(([string]$key.GetValue('Version','')).TrimStart('v','V'),[ref]$version) -and
+                    $version -ge [version]'14.44')
+        } finally { $key.Dispose() }
+    } finally { $base.Dispose() }
+}
+
+function Install-GuidedVcRuntime([string]$InstallRoot) {
+    if (Test-GuidedVcRuntime) { return }
+    $folder=Join-Path $InstallRoot '.downloads'
+    [void][IO.Directory]::CreateDirectory($folder)
+    if ((Get-Item -LiteralPath $folder -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw 'The Windows prerequisite download folder is redirected.'
+    }
+    $installer=Join-Path $folder ('microsoft-vc-'+[Guid]::NewGuid().ToString('N')+'.exe')
+    try {
+        Write-Host 'Downloading the Microsoft Visual C++ x64 runtime. Windows may ask for administrator approval.'
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://aka.ms/vc14/vc_redist.x64.exe' -OutFile $installer -TimeoutSec 120
+        $signature=Get-AuthenticodeSignature -LiteralPath $installer
+        if ($signature.Status -ne 'Valid' -or
+            $signature.SignerCertificate.Subject -notmatch '(^|,\s*)CN=Microsoft Corporation(,|$)') {
+            throw 'Microsoft Visual C++ signature verification failed. The downloaded file was not executed.'
+        }
+        try { $process=Start-Process -FilePath $installer -ArgumentList '/install','/passive','/norestart' -Verb RunAs -Wait -PassThru }
+        catch { throw 'Windows did not grant permission to install Microsoft Visual C++ x64. Workshop remains available.' }
+        if ($process.ExitCode -in @(1641,3010)) {
+            throw 'Microsoft Visual C++ requests a Windows restart. Restart, then open Repair or resume components.'
+        }
+        if (-not (Test-GuidedVcRuntime)) {
+            throw "Microsoft Visual C++ x64 is not ready (installer exit $($process.ExitCode))."
+        }
+    } finally {
+        if (Test-Path -LiteralPath $installer -PathType Leaf) { Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 function Invoke-GuidedSetup {
     param(
         [Parameter(Mandatory=$true)][string]$InstallRoot,
@@ -91,6 +135,9 @@ function Invoke-GuidedSetup {
         [switch]$SkipUniMate,
         [switch]$AcceptHi3dModelLicenses,
         [switch]$SkipHi3d,
+        [switch]$AcceptComfyHi3dModelLicenses,
+        [switch]$SkipComfyHi3d,
+        [switch]$SkipStandardAnimations,
         [switch]$AcceptMultiviewTextureModelLicenses,
         [switch]$SkipMultiviewTexture,
         [switch]$AcceptUltraTexModelLicenses,
@@ -103,7 +150,7 @@ function Invoke-GuidedSetup {
     $env:UV_LINK_MODE='copy'
     $env:UV_NO_CACHE='1'
     . (Join-Path $PSScriptRoot 'Setup-Preflight.ps1')
-    $setupOrder=@('workshop','animations','trellis','topos','native-workflows','pixal3d','hi3d','multiview-texture','ultratex','unirig','kimodo','unimate')
+    $setupOrder=@('workshop','blender','animations','trellis','topos','native-workflows','pixal3d','hi3d','comfy-hi3d','multiview-texture','ultratex','unirig','kimodo','unimate')
     $setupStatePath=Join-Path $InstallRoot 'config\component-install.json'
     $setupState=Read-GuidedSetupJson $setupStatePath
     if ($setupState.Count -and $setupState.schema -ne 1) { throw 'Unsupported component setup receipt. Existing settings were preserved.' }
@@ -131,6 +178,15 @@ function Invoke-GuidedSetup {
         $requested=@($requested | Where-Object { $_ -ne 'native-workflows' })
         $setupState.requested=@($setupState.requested | Where-Object { $_ -ne 'native-workflows' })
     }
+    if ($SkipStandardAnimations) {
+        $requested=@($requested | Where-Object { $_ -ne 'animations' })
+        $setupState.requested=@($setupState.requested | Where-Object { $_ -ne 'animations' })
+    }
+    if ($SkipComfyHi3d) {
+        $setupState.comfy_hi3d_declined=$true
+        $requested=@($requested | Where-Object { $_ -ne 'comfy-hi3d' })
+        $setupState.requested=@($setupState.requested | Where-Object { $_ -ne 'comfy-hi3d' })
+    }
     if ($SkipHi3d) {
         $requested=@($requested | Where-Object { $_ -ne 'hi3d' })
         $setupState.requested=@($setupState.requested | Where-Object { $_ -ne 'hi3d' })
@@ -148,6 +204,7 @@ function Invoke-GuidedSetup {
     }
     if (@($requested | Where-Object { $_ -in @('native-workflows','pixal3d','hi3d','multiview-texture','ultratex','topos') }).Count) { $requested+=@('trellis') }
     $selected=@($setupOrder | Where-Object {$_ -in $requested})
+    if ('comfy-hi3d' -in $selected) { $setupState.comfy_hi3d_declined=$false }
     $setupState.requested=@($setupOrder | Where-Object {$_ -in $selected -or $_ -in $setupState.requested})
     Save-GuidedSetupJson $setupStatePath $setupState
 
@@ -195,7 +252,7 @@ function Invoke-GuidedSetup {
     if ($BlenderPath -and -not $probe.Blender.Ready) { throw $probe.Blender.Status }
     if ($probe.Blender.Ready) { $config.blender_path=$probe.Blender.Path }
     if ($probe.WSL.Ready) { $config.wsl_distribution=$probe.WSL.Distribution }
-    if ($probe.Gpu.Supported -and @($selected | Where-Object {$_ -notin @('kimodo','unimate')}).Count) {
+    if ($probe.Gpu.Supported -and @($selected | Where-Object {$_ -notin @('workshop','blender','animations','kimodo','unimate')}).Count) {
         if ($config.gpu_uuid -and $config.gpu_uuid -cne $probe.Gpu.Uuid) {
             foreach ($name in ($setupOrder | Where-Object {$_ -ne 'kimodo'})) {
                 if ($setupState.components.ContainsKey($name)) {
@@ -226,10 +283,31 @@ function Invoke-GuidedSetup {
         }
     }
 
+    if ('blender' -in $selected) {
+        $portableBlender=Join-Path $InstallRoot '.tools\blender-5.2.5\blender.exe'
+        $blenderArgs=@('-B','-u',(Join-Path $InstallRoot 'installer\install_blender.py'),'--root',$InstallRoot)
+        if ($probe.Blender.Ready) {
+            Set-GuidedComponentResult 'blender' 'ready' 'An existing Blender installation was reused.'
+        } else {
+            Invoke-GuidedComponent 'blender' {Install-GuidedVcRuntime $InstallRoot; Invoke-GuidedSetupCommand $nativePython $blenderArgs} {
+                Invoke-GuidedSetupCommand $nativePython ($blenderArgs+@('--verify-only'))
+            }
+            if ($setupState.components.blender.status -eq 'ready') {
+                $probe.Blender=Test-SetupBlender -Path $portableBlender
+                if (-not $probe.Blender.Ready) {
+                    Set-GuidedComponentResult 'blender' 'failed' $probe.Blender.Status
+                } else {
+                    $config.blender_path=$probe.Blender.Path
+                    Save-GuidedSetupJson $setupConfigPath $config
+                }
+            }
+        }
+    }
+
     $animationArgs=@('-B',(Join-Path $InstallRoot 'installer\setup.py'),'--animations-only')
     $animationsInstall={Invoke-GuidedSetupCommand $nativePython $animationArgs}
     $animationsVerify={Invoke-GuidedSetupCommand $nativePython ($animationArgs+@('--verify-only'))}
-    Invoke-GuidedComponent 'animations' $animationsInstall $animationsVerify
+    if ('animations' -in $selected) { Invoke-GuidedComponent 'animations' $animationsInstall $animationsVerify }
 
     if ($probe.Gpu.VramNotice) { Write-Host $probe.Gpu.VramNotice }
     $gpuReason=if ($probe.Gpu.Supported) {''} else {$probe.Gpu.Status}
@@ -247,7 +325,7 @@ function Invoke-GuidedSetup {
         }
     }
     if ('trellis' -in $selected) {
-        $nativeInstall={Invoke-GuidedSetupCommand $windowsPowerShell ($bootstrapArgs+@('-SkipRig','-AcceptDinoV3License'))}
+        $nativeInstall={Invoke-GuidedSetupCommand $windowsPowerShell ($bootstrapArgs+@('-SkipRig','-SkipStandardAnimations','-AcceptDinoV3License'))}
         $nativeVerify={Invoke-GuidedSetupCommand $windowsPowerShell ($bootstrapArgs+@('-SkipRig','-VerifyOnly'))}
         Invoke-GuidedComponent 'trellis' $nativeInstall $nativeVerify $nativeReason
     }
@@ -305,6 +383,28 @@ function Invoke-GuidedSetup {
         Invoke-GuidedComponent 'hi3d' $hi3dInstall $hi3dVerify $hi3dReason
     }
 
+    if ('comfy-hi3d' -in $selected) {
+        $comfyCheck=Get-SetupComfyHi3D -Gpu $probe.Gpu
+        $comfyReason=if ($comfyCheck.Supported) {''} else {$comfyCheck.Status}
+        $comfyHash=Get-SetupComfyTermsHash
+        if ($ReviewLicenses -and -not $comfyReason -and $setupState.licenses.comfy_hi3d -cne $comfyHash) {
+            Write-Host "Hi3D, DINO and FLUX.2 Klein non-commercial model terms are listed in docs/COMFY_HI3D.md."
+            $AcceptComfyHi3dModelLicenses=Read-GuidedConsent 'After reading the listed model terms, type ACCEPT to install Hi3D'
+        }
+        if ($AcceptComfyHi3dModelLicenses) {
+            $setupState.licenses.comfy_hi3d=$comfyHash
+            Save-GuidedSetupJson $setupStatePath $setupState
+        }
+        if (-not $comfyReason -and $setupState.licenses.comfy_hi3d -cne $comfyHash) {
+            $comfyReason='The current Hi3D generation model terms have not been accepted. Select Hi3D again in Setup.'
+        }
+        $comfyArgs=@('-B','-u',(Join-Path $InstallRoot 'installer\install_comfy_hi3d.py'),'--accept-model-licenses')
+        if ($probe.Gpu.Uuid) { $comfyArgs+=@('--gpu-uuid',$probe.Gpu.Uuid) }
+        if ($probe.Blender.Ready) { $comfyArgs+=@('--blender',$probe.Blender.Path) }
+        Invoke-GuidedComponent 'comfy-hi3d' {Install-GuidedVcRuntime $InstallRoot; Invoke-GuidedSetupCommand $nativePython $comfyArgs} {
+            Invoke-GuidedSetupCommand $nativePython ($comfyArgs+@('--verify-only'))
+        } $comfyReason
+    }
     if ('multiview-texture' -in $selected) {
         $textureReason=if ($probe.MultiviewTexture.Supported) {''} else {$probe.MultiviewTexture.Status}
         if ($probe.MultiviewTexture.VramNotice) { Write-Host $probe.MultiviewTexture.VramNotice }
@@ -426,7 +526,7 @@ function Invoke-GuidedSetup {
             if (-not $uniMate.enabled) { Write-Host 'The existing disabled UniMate preference was preserved.' }
         } $null $uniMateReason
     }
-    $pending=@((@('animations')+$selected) | Where-Object {$setupState.components[$_].status -ne 'ready'})
+    $pending=@($selected | Where-Object {$setupState.components[$_].status -ne 'ready'})
     if ($pending.Count) {
         Write-Host ('Components to resume: '+($pending -join ', ')+'. Open Repair or resume components from the Start menu.')
         return 3

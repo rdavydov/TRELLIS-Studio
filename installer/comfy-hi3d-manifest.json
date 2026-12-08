@@ -2,9 +2,9 @@
   "schema": 1,
   "component_id": "comfy-hi3d",
   "name": "Hi3D high detail",
-  "provisioning": "manual",
-  "setup_supported": false,
-  "installer_entrypoint": null,
+  "provisioning": "optional_windows_setup",
+  "setup_supported": true,
+  "installer_entrypoint": "installer/install_comfy_hi3d.py",
   "scope": "Separate pinned ComfyUI subprocess: TRELLIS.2 coarse, Hi3D refinement and UltraTex on the complete HD surface; no low-poly reduction",
   "runtime": {
     "platform": "win_amd64",
@@ -22,7 +22,7 @@
     "sha256": "ca9dc5b722930a890b83b6a90e89aff2500532c2f7b0b9dbfa09931b7493e549",
     "kind": "installed_version_lock",
     "packages": 96,
-    "wheel_hashes_complete": false,
+    "wheel_hashes_complete": true,
     "clean_install_qualified": false,
     "cpu_packer": {
       "backend": "ComfyUI native optional Numba CPU path",
@@ -74,7 +74,8 @@
         "cuda_initialized": false,
         "hd_full_mesh_uv_fit_verified": false
       }
-    }
+    },
+    "artifact_lock": "installer/requirements-comfy-hi3d-win311.lock.txt"
   },
   "sources": [
     {
@@ -430,9 +431,7 @@
     "no_filesystem_aliases": true
   },
   "setup_remaining": [
-    "Dedicated install/repair/resume entrypoint with explicit terms review",
-    "Archive and wheel artifact hashes for unattended provisioning",
-    "Absent-dependency and clean isolated installation qualification",
-    "Component selection, status, payload and release integration"
-  ]
+    "Clean-OS GPU generation and in-place v3.19.0 upgrade qualification before publication"
+  ],
+  "source_archive_lock": "installer/comfy-hi3d-sources.lock.json"
 }

@@ -18,9 +18,9 @@ Windows workers keep up to 24 GiB committed memory, four CPU cores and below-nor
 
 ## Installation status
 
-**Manual optional component. It is not currently offered or provisioned by Windows Setup.** The current local installation can be configured independently, and an installation-wide configuration makes the profiles usable by Studio accounts when the shared runtime is available. This document and the manifest do not install dependencies, download weights, accept model terms or change account permissions.
+**Optional in Windows Setup.** Select **Hi3D generation** and review the model terms. Setup uses a private, pinned x64 Python 3.11 and CUDA 13 runtime; it does not install or open the ComfyUI application, require Git, or start a separate server. It first runs a real CUDA and Triton smoke test on the selected NVIDIA device. Keep the NVIDIA driver current (R580 family or newer), and use a supported Windows x64 PC. Lower VRAM may limit which recipes or settings can finish.
 
-The source and asset inventory is [comfy-hi3d-manifest.json](../installer/comfy-hi3d-manifest.json). [requirements-comfy-hi3d.txt](../installer/requirements-comfy-hi3d.txt) pins the installed dependency versions for Windows x64, CPython 3.11 and PyTorch 2.11 CUDA 13.0. It is a **version lock**, not a complete wheel artifact hash lock or a qualified clean installer. Install it only into a dedicated environment after reviewing the dependencies; do not replace Studio's shared Python packages.
+Setup uses the [asset manifest](../installer/comfy-hi3d-manifest.json), an [exact Windows wheel lock](../installer/requirements-comfy-hi3d-win311.lock.txt) and a [source archive/tree lock](../installer/comfy-hi3d-sources.lock.json). It reuses matching model files, verifies hashes, and validates the applicable recipe graphs before switching to the new managed runtime. An interrupted or failed attempt does not replace a working manual configuration. You can reopen **Repair or resume components** from the Start menu. An NVIDIA driver update is not installed silently.
 
 Required source revisions:
 
@@ -47,7 +47,7 @@ Use ComfyUI's `extra_model_paths.yaml` to reference the real model directories. 
 
 ## Manual runtime configuration
 
-An administrator provides `config/comfy-hi3d-runtime.json`. Paths are resolved relative to that configuration file. Its shape is:
+For a manual or developer installation only, an administrator provides `config/comfy-hi3d-runtime.json`. Paths are resolved relative to that configuration file. Its shape is:
 
 ```json
 {
@@ -75,16 +75,13 @@ The filesystem regression and an end-to-end textured generation are separate che
 
 ## Terms and attribution
 
-**Powered by Hi3D 1.0.** Review the existing [Hi3D agreement](../licenses/Hi3D-1.0-LICENSE.md), [DINOv3 agreement](../licenses/DINOv3-LICENSE.md) and [FLUX.2 Klein non-commercial terms](../licenses/FLUX.2-klein-base-9B-LICENSE.md) before use. Hi3D's terms and the texture model's terms are separate. A permissive Studio licence does not replace them, and installing files does not establish a recorded consent.
+**Powered by Hi3D 1.0.** Review the existing [Hi3D agreement](../licenses/Hi3D-1.0-LICENSE.md), [DINOv3 agreement](../licenses/DINOv3-LICENSE.md) [DINOv2 model information](https://huggingface.co/facebook/dinov2-large/tree/47b73eefe95e8d44ec3623f8890bd894b6ea2d6c), [CLIP model information](https://huggingface.co/openai/clip-vit-large-patch14/tree/32bd64288804d66eefd0ccbe215aa642df71cc41) and [FLUX.2 Klein non-commercial terms](../licenses/FLUX.2-klein-base-9B-LICENSE.md) before use. Hi3D's terms and the texture model's terms are separate. A permissive Studio licence does not replace them, and installing files does not establish a recorded consent.
 
 The UltraTex branch uses the FLUX.2 Klein base 9B non-commercial model licence. Do not describe the complete textured pipeline as commercially unrestricted because Hi3D itself permits commercial use subject to its own conditions. Source licences also remain separate; see [third-party notices](../licenses/COMFY_HI3D_THIRD_PARTY_NOTICES.md).
 
-## Work remaining before Setup distribution
+## Storage and qualification
 
-After local visual approval, integrate this component into Windows Setup. Download missing pinned weights (including the unified Hi3D INT8 checkpoint), verify their SHA-256 values, reuse already verified shared models, and support interrupted-download resume and repair. Keep component selection and model terms explicit.
-
-A supported installer still needs an install/repair/resume entrypoint with explicit terms review, complete source-archive and wheel hashes, absent-dependency and clean-install qualification, component status and selection wiring, payload verification, and release review. No automatic installation or repair action should be advertised until that path exists and is tested.
-
+The fifteen Hi3D model weights total about 33.5 GB on a fresh machine, before the runtime, Blender and temporary working files. The Workshop remains usable without the Hi3D component. Selection for installation is not an entitlement to use model outputs outside their terms, and a successful graph validation does not replace an end-to-end textured generation on the intended hardware.
 
 ## Experimental Hi3D 1024 Low Poly profile
 
@@ -94,7 +91,7 @@ profile and in the LODTailor node. The dense Hi3D profiles do not change. On Ser
 only administrators can use Low Poly. As with the dense profiles, Windows Setup does
 not provision the optional Hi3D runtime or download its dependencies.
 
-An existing Hi3D runtime must also have the three revisions pinned in
+A manually configured Hi3D runtime must also have the three revisions pinned in
 [`LOW_POLY_PINS`](../hi3d_comfy.py) in its ComfyUI custom nodes: LODTailor Mesh
 Trimmer, LODTailor Bake Forger and WTiVo Fast Merge by Distance. Configure
 `low_poly.blender` in the private `config/comfy-hi3d-runtime.json` to point to a

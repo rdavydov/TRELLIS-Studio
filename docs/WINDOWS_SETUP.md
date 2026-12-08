@@ -285,3 +285,9 @@ dependencies with the foundation. [Azure Artifact Signing](https://learn.microso
 starts at USD 9.99/month; its [Public Trust eligibility](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart#prerequisites)
 for individuals is limited to the US and Canada. Signing does not guarantee
 that SmartScreen will immediately recognise a newly distributed binary.
+
+### Hi3D generation and Blender
+
+**Hi3D generation** installs the isolated CUDA 13 engine used by Hi3D 1024 and 1536, plus the experimental Low Poly graph. It is not the older optional Hi3D Detail Refinement component. No separate ComfyUI application, server or Git installation is required. Review the model terms before selecting it. First Setup tests the selected GPU, then checks the model inventory and validates the graphs. See the [component detail and terms](COMFY_HI3D.md).
+
+On the hardware page, interactive Setup reuses your Blender executable or downloads a verified private Blender if missing. On systems missing it, Setup can also retrieve Microsoft’s signed Visual C++ x64 runtime; Windows may ask for administrator approval. Blender is needed for Hi3D Low Poly and some mesh/export tools; it is not required for dense Hi3D. A new Workshop-only installation is still supported. Silent installs do not accept model terms or select new optional components. On upgrade, select the components you want in the Setup window; your existing project data, compatible weights and historical recipes are retained.
