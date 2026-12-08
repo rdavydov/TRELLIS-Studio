@@ -48,6 +48,29 @@ def import_glb_direct():
         animations=len(data.get('animations',[])),source_format='GLB',units='Metres as stored in the GLB')
     (JOB/'result.json').write_text(json.dumps(result,indent=2,allow_nan=False),encoding='utf-8')
 
+def make_preview(blender):
+    blend = JOB/'model.blend'
+    if not blend.is_file():
+        return
+    pending = JOB/'input.pending.png'
+    command = [str(blender), '--background', '--factory-startup', '--disable-autoexec',
+               '--python-exit-code', '1', str(blend), '--python', str(ROOT/'import_blender_preview.py'),
+               '--', str(JOB)]
+    try:
+        # Keep render errors (including Blender-level fatal render errors) out
+        # of the import subprocess and never publish an incomplete PNG.
+        subprocess.run(command, check=True, timeout=90, stdout=sys.stdout, stderr=subprocess.STDOUT,
+                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        pending.replace(JOB/'input.png')
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f'Optional import thumbnail unavailable: {error}', flush=True)
+    finally:
+        try:
+            pending.unlink(missing_ok=True)
+        except OSError as error:
+            print(f'Optional import thumbnail cleanup failed: {error}', flush=True)
+
+
 try:
     status('running', 'Reading imported model', 8)
     blender = find_blender()
@@ -56,7 +79,7 @@ try:
         status('running', 'Inspecting the embedded GLB', 25)
         import_glb_direct()
     else:
-        status('running', 'Preparing GLB and thumbnail', 25)
+        status('running', 'Preparing GLB and Blender scene', 25)
         command = [str(blender), '--background', '--factory-startup', '--disable-autoexec', '--python-exit-code', '1', '--python', str(ROOT/'import_blender.py'), '--', str(JOB)]
         process = subprocess.Popen(command, stdout=sys.stdout, stderr=subprocess.STDOUT, creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         try: code = process.wait(timeout=240)
@@ -66,6 +89,9 @@ try:
         if code: raise RuntimeError('Blender could not import this file. Check the model log.')
     data=validate_glb(JOB/'model.glb')
     result = json.loads((JOB/'result.json').read_text(encoding='utf-8'))
+    if blender is not None:
+        status('running', 'Rendering optional thumbnail', 90)
+        make_preview(blender)
     settings = json.loads((JOB/'settings.json').read_text(encoding='utf-8'))
     settings.update(height_m=result['height_m'], texture_size=result['texture_size'], triangles=result['triangles'],animation_clips=animation_recipes(data))
     write(JOB/'settings.json', settings)

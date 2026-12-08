@@ -88,8 +88,9 @@ The fifteen Hi3D model weights total about 33.5 GB on a fresh machine, before th
 The separately named Low Poly profile reduces the generated mesh before UVs and UltraTex.
 It defaults to 12,000 target triangles and 2K textures; the target is editable in the
 profile and in the LODTailor node. The dense Hi3D profiles do not change. On Server,
-only administrators can use Low Poly. As with the dense profiles, Windows Setup does
-not provision the optional Hi3D runtime or download its dependencies.
+only administrators can use Low Poly. The **Hi3D generation** option in Windows
+Setup provisions the runtime and downloads its dependencies after explicit model
+consent. Low Poly also requires Blender.
 
 A manually configured Hi3D runtime must also have the three revisions pinned in
 [`LOW_POLY_PINS`](../hi3d_comfy.py) in its ComfyUI custom nodes: LODTailor Mesh
@@ -103,3 +104,24 @@ The reduction, normal baking and merge stages follow PixelArtistry Hi3D04, linke
 retain their [MIT notice](../comfy_workflows/PIXELARTISTRY-HI3D-MIT-LICENSE.txt);
 external code and weights retain their own terms. A triangle target is not a
 guarantee of watertight geometry, rig readiness or engine compatibility.
+
+<a id="experimental-linux-port-development-branch"></a>
+
+## Linux source preview
+
+The intended first qualification target is Ubuntu 24.04 x86_64 with an NVIDIA
+driver compatible with CUDA 13.0. Studio uses a separate Linux CPython 3.11
+wheel lock and the same pinned graphs, node revisions and model hashes as the
+Windows component. Install build tools (including a C compiler for Triton), Node
+and npm, and `iproute2`. For Low Poly, configure the supported native Blender
+executable before adding Hi3D. A separate ComfyUI application is not required.
+
+Use `./install-studio.sh --with-hi3d --no-launch` to add Hi3D alongside the base
+Studio install, or also pass `--workshop-only` to skip the separate TRELLIS.2 base
+and UniRig installs. Review each model licence yourself. Add `--verify-only` to
+recheck installed dependencies and graph readiness without downloading models.
+Without Blender, the installer skips Low Poly validation and leaves that
+profile unavailable. All three profiles completed textured GLB exports in testing
+on an RTX 4070 Ti 12 GB under Ubuntu 24.04 via WSL2. Native Ubuntu GPU testing
+is still pending, and this result does not qualify other generation profiles.
+This flag does not change Windows Setup.

@@ -1,7 +1,7 @@
 <p align="center"><img src="web/trellis-mark.svg" width="64" alt=""></p>
 <h1 align="center">TRELLIS Studio</h1>
-<p align="center"><strong>Turn reference images into 3D assets on your own machine.</strong></p>
-<p align="center"><a href="https://github.com/yoslo59/TRELLIS-Studio/releases/latest"><strong>Download Windows Setup</strong></a> · <a href="docs/WINDOWS_SETUP.md">Windows guide</a> · <a href="INSTALLATION.md#linux-native-nvidia">Linux source install</a> · <a href="#product-demo">Watch the demo</a></p>
+<p align="center"><strong>From reference images to editable 3D assets, on your own machine.</strong></p>
+<p align="center"><a href="https://github.com/yoslo59/TRELLIS-Studio/releases/latest"><strong>Download Windows Setup</strong></a> · <a href="#product-demo">Watch the demo</a> · <a href="#linux-source-install-preview">Linux preview</a> · <a href="#generation-profiles">Explore profiles</a></p>
 
 <p align="center">
   <a href="https://github.com/sponsors/yoslo59"><img src="docs/sponsor-button.png" width="320" alt="Sponsor development and help keep TRELLIS Studio free"></a>
@@ -11,13 +11,31 @@
 
 Generate textured characters, props and architecture. Refine materials and geometry, rig humanoids and creatures, then export to Blender, Unity or Unreal Engine. TRELLIS Studio is an independent community application built around **Microsoft TRELLIS.2** and **UniRig**. The Studio code is [MIT licensed](LICENSE).
 
-> **New in 3.19.0.** Refine compatible static models in the Sculpt workshop, save a separate copy, protect areas with a mask, restore local shapes and compare with the original. Includes HD sculpting, clearer creation and retexturing controls, and more reliable textured/clay collection previews. [Full release notes](docs/RELEASE_3.19.0.md)
+## What’s new in 3.20.0
+
+- **Generate dense or low-poly models with Hi3D.** Edit the sampling, UV and texture settings in the workflow graph, then save them as a recipe.
+- **Set a triangle budget on a model you already have.** Reduce Mesh makes a lighter linked copy without rebaking compatible UVs and textures.
+- **Get started without a separate ComfyUI installation.** Windows Setup can provision Studio’s pinned Hi3D engine and dependencies after you accept the model terms.
+
+<p align="center">
+  <img src="docs/screenshots/mara-hi3d-low-poly-pbr.png" width="47%" alt="Mara Low Poly in Studio with textured PBR materials">
+  <img src="docs/screenshots/mara-hi3d-low-poly-wireframe.png" width="47%" alt="The same 11,796-triangle Mara asset in wireframe">
+</p>
+<p align="center"><em>The same 11,796-triangle Hi3D asset, textured and in wireframe.</em> · <a href="docs/RELEASE_3.20.0.md">Read the 3.20.0 release notes</a></p>
+
+<a id="30-second-demo"></a>
+
+## Product demo
+
+[![Watch the 1-minute-15 TRELLIS Studio product demo, featuring the Blackwater lighthouse](docs/demo/studio-overview.webp)](docs/demo/studio-overview.mp4?raw=true)
+
+See how to choose a generation profile, inspect and refine a model, make a lighter game copy, preview character animation, and export to a game engine. English narration and optional English captions. [Watch or download the MP4 (1:15)](docs/demo/studio-overview.mp4?raw=true).
 
 ## Get started
 
 1. Download Windows Setup and verify the unsigned executable against `SHA256SUMS.txt`. [Latest release](https://github.com/yoslo59/TRELLIS-Studio/releases/latest)
-2. Choose **Desktop** for one user or **Server** for separate, approved browser accounts. Both include **Workshop** for GLB import, viewing, library management and the standard animation library. [Windows Setup](docs/WINDOWS_SETUP.md) · [Server setup](docs/SERVER.md)
-3. In Workshop, import a GLB to try the viewer. To generate a model from an image, select **TRELLIS.2 image-to-3D** in Setup and use **Check this PC** to verify your GPU, driver and disk space. Use Blender for additional import formats, FBX exports and baked game copies. [Hardware and optional components](docs/WINDOWS_SETUP.md#standalone-generation-profiles)
+2. Choose **Desktop** for one user or **Server** for separate, approved browser accounts. Both include **Workshop** for GLB import, viewing and library management. Standard animation clips and UniRig are optional. [Windows Setup](docs/WINDOWS_SETUP.md) · [Server setup](docs/SERVER.md)
+3. **Try the viewer** by importing a GLB, or **generate from an image** with the recommended **Hi3D generation** component on a compatible NVIDIA system. Use **Check this PC** to check your GPU, driver and disk space, and review the model terms before installing. **TRELLIS.2 Standard** is a separate generation path. Blender is required for Hi3D Low Poly, baked game copies and Blender-dependent imports and exports. [Hardware and optional components](docs/WINDOWS_SETUP.md#standalone-generation-profiles)
 
 **Text-to-motion is optional.** Setup offers **Kimodo** on CPU and **UniMate** on compatible NVIDIA CUDA hardware. Both use WSL2. The UniMate checkpoint is licensed for non-commercial use under CC BY-NC 4.0. Check the hardware, storage and model terms before selecting either component. [Motion generation setup](docs/MOTION_GENERATION.md)
 
@@ -28,15 +46,44 @@ Use **Repair or resume components** after an interrupted download. Setup verifie
 The source installers on `main` use Node.js for the viewer. The default local ports are 7860 for Studio and 7861 for MCP. Read and accept the DINOv3 license only if you agree to the terms.
 
 - **Windows.** Download the source ZIP or clone the repository. Run **Install TRELLIS Studio.cmd**, then **Open TRELLIS.cmd**. Setup does not enable WSL features or replace GPU drivers. On multi-GPU systems, UniRig can use the card selected in Setup or pinned by UUID when it runs in WSL2. UniMate still requires a single NVIDIA GPU visible to both Windows and WSL2. [Source ZIP](https://github.com/yoslo59/TRELLIS-Studio/archive/refs/heads/main.zip) · [Windows source guide](INSTALLATION.md)
-- **Linux.** On Ubuntu 24.04 x86_64 with an NVIDIA GPU, clone the repository, install the CUDA 12.8 toolkit and the other prerequisites, then run `./install-studio.sh`. Use `./start-studio.sh` for subsequent launches. On the RTX 2080 SUPER, the installer sets up generation and skips UniRig. [Native Linux guide](INSTALLATION.md#linux-native-nvidia)
 
-<a id="30-second-demo"></a>
+### Linux source install (preview)
 
-## Product demo
+The Linux preview is installed from this repository's `main` branch. It is not
+part of the **v3.20.0 Windows Setup** or its tagged source archive.
 
-[![Watch the 1-minute-15 TRELLIS Studio product demo, featuring the Blackwater lighthouse](docs/demo/studio-overview.webp)](docs/demo/studio-overview.mp4?raw=true)
+For **Workshop + Hi3D**, use Ubuntu 24.04 x86_64, an NVIDIA driver that supports
+CUDA 13.0, Node.js 22+ with npm, and the Linux system tools below. Install
+[Blender 5.2 LTS](https://www.blender.org/download/) on `PATH` or set
+`TRELLIS_BLENDER` to its executable to enable **Low Poly · Hi3D · 12K tris**.
 
-See how to choose a generation profile, inspect and refine a model, make a lighter game copy, preview character animation, and export to a game engine. English narration and optional English captions. [Watch or download the MP4 (1:15)](docs/demo/studio-overview.mp4?raw=true).
+```bash
+sudo apt update
+sudo apt install git curl python3 build-essential iproute2 libopengl0 libsm6 libice6
+git clone --branch main https://github.com/yoslo59/TRELLIS-Studio.git
+cd TRELLIS-Studio
+bash install-studio.sh --workshop-only --with-hi3d --no-launch
+bash start-studio.sh --no-browser
+```
+
+Setup asks you to review the Hi3D, DINOv3 and FLUX.2 model terms before
+installing the Hi3D component. The included UltraTex weights are limited to
+non-commercial use. This path does not install a separate ComfyUI application,
+the base TRELLIS.2 CUDA 12.8 toolkit stack or UniRig. Open
+[Studio on localhost](http://127.0.0.1:7860). To verify an existing install with
+the same prerequisites, run
+`bash install-studio.sh --workshop-only --with-hi3d --verify-only`.
+
+| Profile or component | Linux preview status |
+| --- | --- |
+| Hi3D 1024, Hi3D 1536, Low Poly · Hi3D · 12K tris | Textured GLB export tested on an RTX 4070 Ti 12 GB under Ubuntu 24.04 **WSL2**. Native Ubuntu GPU testing is still pending. |
+| High Detail · 2M and High Detail · Pixal3D Multi-view · 2M | Not yet qualified end to end on Linux. Pixal3D multiview geometry and standalone UltraTex texturing were tested separately under WSL2. |
+| Game Asset · Pixal3D Multi-view · 12K tris | Not currently supported on Linux or WSL because its finishing requires the Windows-only WTiVo build used by Studio. |
+| Animation | Not covered by the Hi3D preview command above. See the [native Linux guide](INSTALLATION.md#linux-native-nvidia) for the separate TRELLIS.2/CUDA 12.8 and UniRig path. |
+
+See the [Linux installation guide](INSTALLATION.md#linux-native-nvidia) and
+[Hi3D component guide](docs/COMFY_HI3D.md#linux-source-preview)
+for the full prerequisites and troubleshooting.
 
 ## What you can do
 
@@ -51,7 +98,7 @@ See how to choose a generation profile, inspect and refine a model, make a light
 | **Collection** | Textured and clay card previews, search, category/type/review filters, favourites, tags, notes, nested folders, saved views, multiple selection and restorable trash. |
 | **Review** | PBR/clay/normals/wireframe views, camera presets, adjustable lighting, roughness and metallic controls, synchronised before/after comparison, topology/UV/material/dimension diagnostics. |
 | **Animate** | UniRig skeleton and skin-weight prediction, post-rig joint editing for compatible humanoids, 84 authored humanoid motions, creature presets and optional local text-to-motion. |
-| **Prepare** | Reference-based color projection, HD-to-game reduction and material baking, linked LOD copies, pivot and collision tools, and dedicated printing copies. |
+| **Prepare** | Reduce dense meshes to a triangle budget, sculpt selected areas, project reference color, bake game copies, generate LODs, set pivots and collisions, and prepare print copies. |
 | **History** | Parent/child lineage, recipes, comments, recoverable checkpoints and restoration as a new card. |
 | **Present** | Custom thumbnails, transparent PNGs, downloadable turntables and optional lightweight turntables on individual library cards. |
 | **Transfer** | Collection ZIP backup with models, sources, profiles, clips, metadata and prepared resources; optional checkpoints; verified restoration with new IDs. |
@@ -114,51 +161,34 @@ The source cache can take hundreds of megabytes per model. Studio stores it once
 
 ### Generation profiles
 
-![High Detail workflow graph showing reference preparation, geometry passes, simplification and texturing](docs/screenshots/studio-workflow.jpg)
+Choose a profile in **Create**. Studio prefers **High Detail · Hi3D 1024** when
+it is available, unless you saved another profile with **Use at startup**.
+Install the generation components required by each profile.
 
-**HD Master** (`dense_master`) has a default ceiling of 1.2
-million triangles with 2K materials. **Balanced Reconstruction** uses Studio 768
-in the same job. **Surface Closure** uses WTiVo 1024 when its optional runtime and
-Blender are installed. Both methods follow the displayed generation budget and
-retain the decoded cache for further finishing from Prepare.
+| Profile | What it produces |
+| --- | --- |
+| **High Detail · Hi3D 1024** and **Hi3D 1536** | Dense meshes from one reference, with UVs and UltraTex materials. Default textures are 2K; there is no automatic low-poly reduction. |
+| **Low Poly · Hi3D · 12K tris** | Experimental workflow with an editable triangle target, baked normals and 2K materials. Requires Blender and administrator access in Server mode. |
+| **High Detail · 2M** and **High Detail · Pixal3D Multi-view · 2M** | Dense assets with a two-pass refinement workflow. Multiview uses additional references for the initial geometry and the front image for refinement and materials. |
+| **Game Asset · Pixal3D Multi-view · 12K tris** | Experimental multiview recipe with WTiVo reconstruction, reduction, baked normals and UltraTex. Not supported on Linux or WSL. |
 
-**Detail Refinement (512)** and **Detail Refinement (1024)** use an optional
-Hi3D runtime to refine a native TRELLIS.2 single-image source and bake the
-resulting master. The generation profile keeps its source resolution. Both
-options are also available from **Finishing board**
-on a compatible saved source. [Runtime setup](docs/HI3D.md)
+[Hi3D guide](docs/COMFY_HI3D.md) · [Native workflow profiles](docs/NATIVE_PROFILES.md)
 
-The profile chooser shows each recipe’s triangle target. Once your collection has three completed original generations with matching settings, it also shows the observed time range.
+Edit supported stages in the form or the connected workflow graph. **Save a
+copy** keeps your settings as a personal recipe, and **Reset profile settings**
+restores its defaults. While a job runs, **View generation graph** shows the
+active stage and its elapsed time. Where available, the saved graph shows
+previews of the actual cutout, geometry, UV layout and materials.
 
-During generation, open **View generation graph** to see the active stage, its elapsed time and the total. Expand **Stage timings** for individual operations, including the UltraTex views. The saved graph is available beside the generation log. Stage timings begin with jobs run on this version.
+**Existing jobs and recipes keep their settings.** The older High Detail
+(Props), Figure Master and single-image Game Asset presets are hidden from the
+normal picker, not removed from saved recipes or the API. With only standard
+generation installed, the Create fallback is **TRELLIS.2 Standard**. The API
+default `game_d` is unchanged.
 
-**High Detail** and **Game Asset** offer editable workflow graphs and a choice of
-geometry engine. High Detail builds a dense mesh with two geometry passes and
-offers UltraTex for materials. Game Asset targets 12,000 triangles with baked
-normals and UltraTex materials. [Workflow profiles](docs/NATIVE_PROFILES.md)
-
-**High Detail (Props)** uses the TRELLIS.2 1024 cascade
-with 12 / 25 / 12 sampling steps, a 300,000-triangle target and 2K textures. It
-keeps the decoded source for finishing variants and selects **Multiview refinement**
-when compatible. Choose a recipe and click **Use at startup** to remember it in
-this browser.
-
-**Figure Master** is a TRELLIS.2 single-image profile for characters, creatures
-and statues. It uses the 1024 cascade with 30 / 35 / 12 sampling steps, a target
-of 800,000 triangles and 2K textures. It keeps the source cache and selects
-**Multiview refinement** when compatible. The Windows package uses Studio's
-native dual contouring. Existing installations can use the separately
-provisioned QuadDC and MeshLib integration. [Figure Master release notes](docs/RELEASE_3.13.0.md#figure-master)
-
-Save a copy of a generation recipe or manage your saved profiles from Create.
-**Reset profile settings** restores the selected recipe. Historical presets remain
-available through saved models and the API. **Game - Default** (`game_d`), the
-API default, uses the 1024 TRELLIS.2 cascade, a 28,000-triangle target and 2K
-textures. On `main`, this recipe releases sampling models before mesh extraction,
-reducing system memory use during extraction and texture baking. Dimensions and
-seeds belong to individual models.
-
-512 and 1024 generation are provided by the standard installer. Higher-resolution controls require separate local capability validation and sufficient memory. Texture resolution is independent of geometry resolution.
+**HD Master** and **Detail Refinement** are separate finishing options.
+[HD Master Finishing](docs/WTIVO.md#hd-master-finishing) ·
+[Hi3D Detail Refinement](docs/HI3D.md)
 
 ### Texture methods
 
@@ -199,7 +229,7 @@ orientation, silhouette and fine details in the 3D preview.
 
 ### Import and review
 
-Import a self-contained **GLB** of up to 500 MiB in either edition. The import retains its original bytes, embedded PBR materials, skins and clips. Desktop can also convert **FBX, OBJ, STL and PLY** through Blender when it is installed. Prepare any required external resources before importing.
+Import a compatible self-contained **GLB** of up to 500 MiB and 5 million triangles in either edition. The import retains its original bytes, embedded PBR materials, skins and clips. Desktop can also convert **FBX, OBJ, STL and PLY** through Blender when it is installed. Prepare any required external resources before importing.
 
 Each card identifies static or animated content. Its action menu opens details, history, diagnostics, preparation, comparison, export, a linked version or trash. Use multiple selection to classify, export or remove several models together. The initial workspace leaves every model unselected.
 
@@ -214,7 +244,7 @@ Diagnostics report measured topology, UV presence/collapse, normals, textures, d
 *The creature preset gallery with the Khronos Fox sample.* [Preview asset credits](animations/creature-previews/NOTICE.md)
 
 1. Select a completed model and open **Animation**.
-2. Use **Add rig** for an unrigged character. Set its orientation, target height and vertical offset, using the fixed **1.70 m reference silhouette** for scale. Choose **Next · place joints**, then position the chin, shoulders, elbows, wrists, groin, knees and ankles. Drag markers or use the arrow keys (Shift for larger steps); disable **Mirror paired markers** for asymmetrical poses. L/R refer to the character's own sides. Confirm only after checking every point. UniRig runs in its separate WSL environment and produces a linked rigged copy.
+2. Use **Add rig** for an unrigged character. Set its orientation, target height and vertical offset, using the fixed **1.70 m reference silhouette** for scale. Choose **Next · place joints**, then position the chin, shoulders, elbows, wrists, groin, knees and ankles. Drag markers or use the arrow keys (Shift for larger steps); disable **Mirror paired markers** for asymmetrical poses. L/R refer to the character's own sides. Confirm only after checking every point. On Windows, UniRig runs in a separate WSL2 environment and produces a linked rigged copy. The native Linux UniRig installation is separate from the Hi3D preview.
 3. Inspect the predicted skeleton against the model, including hands, feet, joints and proportions.
 4. Browse or search the animation cards on the left. Choose **2–5 seconds** and **Add to model**.
 5. Add more clips to that **same model and card**. Updating a clip preserves the others. Existing custom clips are retained.
@@ -270,7 +300,24 @@ Choose **Add to model** to append the saved motion to the selected rig without a
 
 Foot-contact measurements are estimates. The workshop does not guarantee foot locking or remove every instance of foot sliding. Generated motions do not provide detailed finger animation or guaranteed hand-to-object contacts. Facial animation, automatic gameplay controllers and video-to-motion are not features of this version.
 
-### Game and printing preparation
+<a id="game-and-printing-preparation"></a>
+
+### Mesh, game and printing preparation
+
+Use **Prepare → Reduce Mesh** to enter a triangle target and create a linked
+copy of a dense model. It keeps compatible UVs and embedded maps rather than
+baking new textures. Use **Sculpt** to refine compatible static surfaces,
+protect areas with a mask and save a separate copy.
+
+| Tool | Source limits and behavior |
+| --- | --- |
+| **Reduce Mesh** | Up to 16 million triangles and 16 million vertices, 768 MiB; compatible uncompressed static GLB with one indexed triangle surface. |
+| **Sculpt** | Up to 2.2 million triangles and 2.2 million vertices, 256 MiB; see the [Sculpt guide](docs/SCULPT_WORKSHOP.md) for mesh requirements. |
+| **Texture Projection** | Up to 5 million triangles; requires valid normals and non-repeating UV0 within 0–1. |
+| **Game Copy from HD** | Up to 6 million source triangles and 6 million vertices; requires Blender and creates new UVs and a texture bake. |
+
+A reduced copy still has to meet the requirements of the next tool. Triangle
+count alone does not establish UV compatibility, watertightness or rig readiness.
 
 **Texture Projection** starts from a completed static GLB. With a cutout
 reference, open the camera menu and choose **Auto Align** to estimate the
@@ -339,7 +386,7 @@ loopback for the API and Streamable HTTP bridge.
 | REST v1 | `http://127.0.0.1:7870/api/v1` | `http://127.0.0.1:7860/api/v1` |
 | MCP Streamable HTTP | `http://127.0.0.1:7871/mcp` | `http://127.0.0.1:7861/mcp` |
 
-Documentation JavaScript/CSS is served locally. The launcher starts the API and HTTP MCP bridge together. STDIO clients launch `.mcp-venv/Scripts/python.exe trellis_mcp.py` using absolute paths. See the [MCP guide](docs/MCP.md) for Codex registration, client JSON and connection details, and the [REST guide](docs/API.md) for uploads, recipes, async jobs, preparation and downloads.
+Documentation JavaScript/CSS is served locally. The launcher starts the API and HTTP MCP bridge together. STDIO clients launch `.mcp-venv/Scripts/python.exe` on Windows or `.mcp-venv/bin/python` on Linux, with `trellis_mcp.py` as the script argument. Use absolute paths. See the [MCP guide](docs/MCP.md) for Codex registration, client JSON and connection details, and the [REST guide](docs/API.md) for uploads, recipes, async jobs, preparation and downloads.
 
 The MCP tools cover library search, import/generation, queue control, classification, collections, history, diagnostics, LOD/game/print copies, rigging, animations, export and restorable trash. Long operations return job IDs; agents poll progress. Client approval settings remain controlled by the host agent application.
 

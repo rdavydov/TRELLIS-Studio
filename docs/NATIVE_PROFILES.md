@@ -11,6 +11,9 @@ Create opens with **High Detail** when its local geometry runtime is ready, with
 **High Detail · Pixal3D Multi-view** is an additional built-in profile for every workspace in Desktop and Server. Selecting it opens multi-view input: supply a front image and at least one matching side or back image, with up to four views in total. Its 1024 Pixal3D geometry is followed by the native High Detail refinement and a 2K UltraTex material pass, targeting 2,000,000 triangles. The additional images guide the initial geometry; native refinement and UltraTex use the front reference. The default profile and startup selection remain unchanged. **Save a copy** creates an editable personal multi-view recipe.
 
 **Game Asset · Pixal3D Multi-view** is an additional **experimental** profile.
+
+**Linux and WSL:** The 12K-triangle profile is currently unsupported because its mesh finishing requires Studio’s Windows-only WTiVo build. This is a limitation of the Game Asset recipe, not of Pixal3D multi-view geometry itself.
+
 It uses two to four matching images for Pixal3D geometry at 1024. Its distinct
 multi-view defaults use QuadDC at 1024, WTiVo input/output grids at 768 and
 4,000,000 WTiVo proxy points, followed by Game Asset reduction, PEC UV and normal
@@ -187,3 +190,20 @@ The one CPU mask is shared by geometry preparation and UltraTex, so geometry wai
 for it before loading its model weights. Existing geometry/material settings do
 not otherwise change. Inspect the captured cutout and conditioning image: masks
 can still remove fine features. Save a profile copy to retain an explicit choice.
+
+### Linux Pixal3D development staging
+
+On Linux x86_64, use the Studio CPython 3.11 interpreter in an isolated test
+checkout to stage the pinned Pixal3D source and wheel overlay:
+
+```bash
+./.venv/bin/python -B pixal3d_setup.py --prepare-linux-runtime
+```
+
+This step installs no model weights, does not alter Studio's Python environment,
+and does not qualify or enable any generation profile. The Linux overlay pins
+the upstream wheel hashes separately. It uses PyAV 18.1.1 because 18.1.0 was
+yanked; the existing Windows installer and pins are unchanged. The native
+CUDA/O-Voxel environment, the standalone UltraTex path and mesh finishing still
+require separate qualification. The pinned Windows WTiVo build is not a Linux
+runtime; do not treat the low-poly merge fallback as equivalent.

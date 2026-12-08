@@ -61,11 +61,26 @@ def run_build(root, plan, plan_id):
         stack.enter_context(patch.object(setup, 'ROOT', root))
         stack.enter_context(patch.object(setup, 'run', run))
         stack.enter_context(patch.object(setup, 'select_gpu', MagicMock()))
-        stack.enter_context(patch.object(setup.subprocess, 'check_output', return_value='12.0\n'))
+        stack.enter_context(patch.object(setup.subprocess, 'check_output',
+                                         side_effect=['12.0\n', str(root / 'site-packages') + '\n']))
         stack.enter_context(patch.object(setup, 'pinned_checkout', side_effect=fake_checkout))
         stack.enter_context(redirect_stdout(io.StringIO()))
         setup.build_linux_extensions(Path('uv'), Path('python'), plan, plan_id)
     return run
+
+
+class CudaHeadersTests(TestCase):
+    def test_selected_environment_headers_precede_existing_paths_without_duplicates(self):
+        with TemporaryDirectory() as directory:
+            site = Path(directory).resolve()
+            first = site / 'nvidia/cublas/include'
+            second = site / 'nvidia/cusparse/include'
+            first.mkdir(parents=True)
+            second.mkdir(parents=True)
+            current = os.pathsep.join(('/extra/cuda', '', str(first), '/extra/cuda'))
+            self.assertEqual(setup.linux_cuda_include_path(site, current).split(os.pathsep),
+                             [str(first), str(second), '/extra/cuda'])
+            self.assertEqual(setup.linux_cuda_include_path(site / 'no-wheels'), '')
 
 
 class PlanSelectionTests(TestCase):

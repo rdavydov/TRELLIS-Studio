@@ -5,6 +5,7 @@ from importlib.metadata import distributions
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
@@ -20,6 +21,7 @@ from studio_workspace import write
 ROOT = Path(__file__).resolve().parent
 RUNTIME = runtime_root(ROOT)
 LOCKFILE = ROOT / 'installer' / 'requirements-pixal3d.txt'
+LINUX_LOCKFILE = ROOT / 'installer' / 'requirements-pixal3d-linux311.lock.txt'
 
 
 def verified(path, entry):
@@ -94,23 +96,25 @@ def matching_dependencies(directory, lockfile):
         return False
 
 
-def install_dependencies(local_assets):
+def install_dependencies(local_assets, *, linux=False):
     deps = RUNTIME / 'deps'
     marker = deps / '.studio-pixal3d-deps.json'
-    lock = {'sha256': digest(LOCKFILE)}
+    lockfile = LINUX_LOCKFILE if linux else LOCKFILE
+    lock = {'sha256': digest(lockfile)}
     try:
         if marker.is_file() and json.loads(marker.read_text(encoding='utf-8')) == lock:
             return
     except (OSError, ValueError):
         pass
     if deps.exists():
-        if matching_dependencies(deps, LOCKFILE):
+        if not linux and matching_dependencies(deps, lockfile):
             print('Reused existing Pixal3D dependencies with the pinned versions and verified wheel files.', flush=True)
             return
         raise RuntimeError(f'Unrecognised dependency directory preserved: {deps}')
-    uv = ROOT / '.tools' / 'uv' / 'uv.exe'
+    uv = ROOT / '.tools' / 'uv' / ('uv' if linux else 'uv.exe')
     if not uv.is_file():
         raise RuntimeError('Install TRELLIS Studio first to provision uv and its CUDA environment.')
+    options = ['--no-config', '--require-hashes'] if linux else []
     env = os.environ.copy()
     prior_cache = local_assets / 'uv-cache' if local_assets else None
     env['UV_CACHE_DIR'] = str(prior_cache if prior_cache and prior_cache.is_dir() else RUNTIME / 'uv-cache')
@@ -118,10 +122,26 @@ def install_dependencies(local_assets):
         target = Path(work) / 'deps'
         subprocess.run([
             str(uv), 'pip', 'install', '--python', sys.executable, '--target', str(target),
-            '--link-mode', 'copy', '--no-deps', '--only-binary', ':all:', '-r', str(LOCKFILE),
+            '--link-mode', 'copy', '--no-deps', '--only-binary', ':all:',
+            *options, '-r', str(lockfile),
         ], env=env, check=True)
         write(target / marker.name, lock)
         target.rename(deps)
+
+
+def prepare_linux_runtime(manifest, local_assets=None):
+    """Stage only the upstream source and wheel overlay; never enable a profile."""
+    if (sys.platform != 'linux' or platform.machine() != 'x86_64'
+            or sys.implementation.name != 'cpython' or sys.version_info[:2] != (3, 11)):
+        raise RuntimeError('Pixal3D staging requires Linux x86_64 and Studio CPython 3.11.')
+    if not (ROOT / '.tools' / 'uv' / 'uv').is_file():
+        raise RuntimeError('Install the base Linux Studio tools first to provision uv and Python.')
+    if (RUNTIME / 'verified.json').exists():
+        raise RuntimeError('Use a separate staging folder; an existing Pixal3D receipt was preserved.')
+    RUNTIME.mkdir(parents=True, exist_ok=True)
+    install_source(manifest, local_assets, local_assets is None)
+    install_dependencies(local_assets, linux=True)
+    print('Pixal3D source and dependencies staged. No model weights or capability receipt written.', flush=True)
 
 
 def verify_runtime(single_image=False):
@@ -134,6 +154,8 @@ def main():
     parser.add_argument('--plan', action='store_true', help='Show pinned downloads and disk use.')
     parser.add_argument('--verify-only', action='store_true', help='Verify an existing installation.')
     component = parser.add_mutually_exclusive_group()
+    component.add_argument('--prepare-linux-runtime', action='store_true',
+                           help='Stage the experimental Linux source/wheel overlay without model weights.')
     component.add_argument('--face-only', action='store_true', help='Install only the small face detector.')
     component.add_argument('--single-image', action='store_true',
                            help='Include the optional single-image Pixal3D and MoGe-2 weights.')
@@ -141,6 +163,11 @@ def main():
     parser.add_argument('--reuse-assets', type=Path, help='Reuse SHA-256 verified local weights and source archive.')
     args = parser.parse_args()
     manifest = load_manifest(ROOT)
+    if args.prepare_linux_runtime:
+        if args.plan or args.verify_only or args.accept_dinov3_license:
+            parser.error('--prepare-linux-runtime stages only source and wheels.')
+        prepare_linux_runtime(manifest, args.reuse_assets.resolve() if args.reuse_assets else None)
+        return
     entries = manifest['weights'] + (manifest['single_image_weights'] if args.single_image else [])
     face = manifest['face_detector']
     face_path = RUNTIME / 'models' / face['path']

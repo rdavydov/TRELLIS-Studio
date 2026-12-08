@@ -126,6 +126,7 @@
 !/tests/motion_operations_server.py
 !/tests/motion_operation.mjs
 !/tests/pixal3d_sampling.py
+!/tests/pixal3d_linux_staging.py
 !/tests/worker_memory.py
 !/tests/pixal3d_generation.py
 !/tests/queue_retry.py
@@ -351,6 +352,7 @@
 !/installer/requirements-ultratex-gguf.txt
 !/installer/pixal3d-manifest.json
 !/installer/requirements-pixal3d.txt
+!/installer/requirements-pixal3d-linux311.lock.txt
 !/installer/manifest.json
 !/installer/pipeline.json
 !/installer/requirements-unirig.txt
@@ -718,3 +720,8 @@
 !/native_workflows/hi3d_comfy_lowpoly_1024.json
 !/tests/hi3d_lowpoly.py
 !/comfy_workflows/PIXELARTISTRY-HI3D-MIT-LICENSE.txt
+
+# Linux parity, isolated Hi3D component and optional import renderer
+!/import_blender_preview.py
+!/installer/requirements-comfy-hi3d-linux311.lock.txt
+!/tests/comfy_hi3d_linux_setup.py

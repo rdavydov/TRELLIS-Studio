@@ -255,6 +255,8 @@ Re-running the optional installer verifies existing downloads and repairs the se
 
 This section covers a source installation on **Ubuntu 24.04 x86_64** with an NVIDIA GPU, without WSL. UniRig rigging runs natively on Linux.
 
+**Profile compatibility:** [Game Asset · Pixal3D Multi-view · 12K tris](docs/NATIVE_PROFILES.md#game-asset-multi-view-qualification) is currently unsupported on Linux, including WSL. Its mesh finishing requires the Windows-only WTiVo build used by Studio. The Windows profile is unchanged.
+
 ### Prerequisites
 
 | Item | Requirement |
