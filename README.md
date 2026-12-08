@@ -1,7 +1,7 @@
 <p align="center"><img src="web/trellis-mark.svg" width="64" alt=""></p>
 <h1 align="center">TRELLIS Studio</h1>
 <p align="center"><strong>Turn reference images into 3D assets on your own machine.</strong></p>
-<p align="center"><a href="https://github.com/yoslo59/TRELLIS-Studio/releases/latest"><strong>Download Windows Setup</strong></a> · <a href="docs/WINDOWS_SETUP.md">Windows guide</a> · <a href="INSTALLATION.md#linux-native-nvidia">Linux source install</a> · <a href="#product-demo">Watch the demo</a></p>
+<p align="center"><a href="https://github.com/yoslo59/TRELLIS-Studio/releases/latest"><strong>Download Windows Setup</strong></a> · <a href="docs/WINDOWS_SETUP.md">Windows guide</a> · <a href="#linux-source-install-preview">Linux source install (preview)</a> · <a href="#product-demo">Watch the demo</a></p>
 
 <p align="center">
   <a href="https://github.com/sponsors/yoslo59"><img src="docs/sponsor-button.png" width="320" alt="Sponsor development and help keep TRELLIS Studio free"></a>
@@ -28,7 +28,43 @@ Use **Repair or resume components** after an interrupted download. Setup verifie
 The source installers on `main` use Node.js for the viewer. The default local ports are 7860 for Studio and 7861 for MCP. Read and accept the DINOv3 license only if you agree to the terms.
 
 - **Windows.** Download the source ZIP or clone the repository. Run **Install TRELLIS Studio.cmd**, then **Open TRELLIS.cmd**. Setup does not enable WSL features or replace GPU drivers. On multi-GPU systems, UniRig can use the card selected in Setup or pinned by UUID when it runs in WSL2. UniMate still requires a single NVIDIA GPU visible to both Windows and WSL2. [Source ZIP](https://github.com/yoslo59/TRELLIS-Studio/archive/refs/heads/main.zip) · [Windows source guide](INSTALLATION.md)
-- **Linux.** On Ubuntu 24.04 x86_64 with an NVIDIA GPU, clone the repository, install the CUDA 12.8 toolkit and the other prerequisites, then run `./install-studio.sh`. Use `./start-studio.sh` for subsequent launches. On the RTX 2080 SUPER, the installer sets up generation and skips UniRig. [Native Linux guide](INSTALLATION.md#linux-native-nvidia)
+### Linux source install (preview)
+
+The Linux preview is installed from this repository's `main` branch. It is not
+part of the **v3.20.0 Windows Setup** or its tagged source archive.
+
+For **Workshop + Hi3D**, use Ubuntu 24.04 x86_64, an NVIDIA driver that supports
+CUDA 13.0, Node.js 22+ with npm, and the Linux system tools below. Install
+[Blender 5.2 LTS](https://www.blender.org/download/) on `PATH` or set
+`TRELLIS_BLENDER` to its executable to enable **Low Poly · Hi3D · 12K tris**.
+
+```bash
+sudo apt update
+sudo apt install git curl python3 build-essential iproute2 libopengl0 libsm6 libice6
+git clone --branch main https://github.com/yoslo59/TRELLIS-Studio.git
+cd TRELLIS-Studio
+bash install-studio.sh --workshop-only --with-hi3d --no-launch
+bash start-studio.sh --no-browser
+```
+
+Setup asks you to review the Hi3D, DINOv3 and FLUX.2 model terms before
+installing the Hi3D component. The included UltraTex weights are limited to
+non-commercial use. This path does not install a separate ComfyUI application,
+the base TRELLIS.2 CUDA 12.8 toolkit stack or UniRig. Open
+[Studio on localhost](http://127.0.0.1:7860). To verify an existing install with
+the same prerequisites, run
+`bash install-studio.sh --workshop-only --with-hi3d --verify-only`.
+
+| Profile or component | Linux preview status |
+| --- | --- |
+| Hi3D 1024, Hi3D 1536, Low Poly · Hi3D · 12K tris | Textured GLB export tested on an RTX 4070 Ti 12 GB under Ubuntu 24.04 **WSL2**. Native Ubuntu GPU testing is still pending. |
+| High Detail · 2M and High Detail · Pixal3D Multi-view · 2M | Not yet qualified end to end on Linux. Pixal3D multiview geometry and standalone UltraTex texturing were tested separately under WSL2. |
+| Game Asset · Pixal3D Multi-view · 12K tris | Not currently supported on Linux or WSL because its finishing requires the Windows-only WTiVo build used by Studio. |
+| Animation | Not covered by the Hi3D preview command above. See the [native Linux guide](INSTALLATION.md#linux-native-nvidia) for the separate TRELLIS.2/CUDA 12.8 and UniRig path. |
+
+See the [Linux installation guide](INSTALLATION.md#linux-native-nvidia) and
+[Hi3D component guide](docs/COMFY_HI3D.md#experimental-linux-port-development-branch)
+for the full prerequisites and troubleshooting.
 
 <a id="30-second-demo"></a>
 
