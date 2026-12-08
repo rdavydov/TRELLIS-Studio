@@ -11,6 +11,9 @@ Create opens with **High Detail** when its local geometry runtime is ready, with
 **High Detail · Pixal3D Multi-view** is an additional built-in profile for every workspace in Desktop and Server. Selecting it opens multi-view input: supply a front image and at least one matching side or back image, with up to four views in total. Its 1024 Pixal3D geometry is followed by the native High Detail refinement and a 2K UltraTex material pass, targeting 2,000,000 triangles. The additional images guide the initial geometry; native refinement and UltraTex use the front reference. The default profile and startup selection remain unchanged. **Save a copy** creates an editable personal multi-view recipe.
 
 **Game Asset · Pixal3D Multi-view** is an additional **experimental** profile.
+
+**Linux and WSL:** The 12K-triangle profile is currently unsupported because its mesh finishing requires Studio’s Windows-only WTiVo build. This is a limitation of the Game Asset recipe, not of Pixal3D multi-view geometry itself.
+
 It uses two to four matching images for Pixal3D geometry at 1024. Its distinct
 multi-view defaults use QuadDC at 1024, WTiVo input/output grids at 768 and
 4,000,000 WTiVo proxy points, followed by Game Asset reduction, PEC UV and normal
