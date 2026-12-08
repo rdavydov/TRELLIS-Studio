@@ -492,6 +492,25 @@ def _adapt_vision_paths(prompt, separator=os.sep):
                 inputs['clip_name'] = pinned[name]
 
 
+def _run_inline_prompt(execution, loop, server, graph, identifier, outputs):
+    """Run the pinned Linux Low Poly UV phase on the owning thread.
+
+    The daemon worker publishes history before its CUDA cache cleanup finishes.
+    Exiting on that history can abort the child while it is still in empty_cache.
+    A one-shot UV process needs no post-prompt worker scheduling or GPU cache reuse.
+    """
+    extra = {'client_id': 'trellis-studio-hi3d'}
+    ordered = sorted(outputs, key=int)
+    executor = execution.PromptExecutor(
+        server, cache_type=execution.CacheType.RAM_PRESSURE,
+        cache_args={'lru': 0, 'ram': 8, 'ram_inactive': 8}, asset_manager=server.asset_manager)
+    loop.run_until_complete(executor.execute_async(graph, identifier, extra, ordered))
+    return {**getattr(executor, 'history_result', {}),
+            'prompt': (0, identifier, graph, extra, ordered),
+            'status': {'status_str': 'success' if executor.success else 'error',
+                       'completed': executor.success, 'messages': executor.status_messages}}
+
+
 def _child(task_path):
     task, work = _read(task_path), task_path.parent
     _adapt_vision_paths(task['prompt'])
@@ -548,10 +567,13 @@ def _child(task_path):
                     'process_id': os.getpid(),
                     'node_count': len(graph), 'outputs': outputs}
         start = monotonic()
-        server.prompt_queue.put((0, identifier, graph, {'client_id': 'trellis-studio-hi3d'},
-                                 sorted(outputs, key=int), {}))
-        while not (history := server.prompt_queue.get_history(prompt_id=identifier).get(identifier)):
-            sleep(.25)
+        if sys.platform == 'linux' and task['profile_id'] == LOW_POLY and task['phase'] == 'uv':
+            history = _run_inline_prompt(main['execution'], loop, server, graph, identifier, outputs)
+        else:
+            server.prompt_queue.put((0, identifier, graph, {'client_id': 'trellis-studio-hi3d'},
+                                     sorted(outputs, key=int), {}))
+            while not (history := server.prompt_queue.get_history(prompt_id=identifier).get(identifier)):
+                sleep(.25)
         (task_path.parent.parent / f'hi3d-{task["phase"]}-history.json').write_text(json.dumps(history, default=str), encoding='utf-8')
         if history['status']['status_str'] != 'success':
             print(json.dumps(history['status'], default=str), flush=True)
