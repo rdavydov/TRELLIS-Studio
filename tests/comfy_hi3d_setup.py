@@ -9,7 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from hi3d_setup_sources import lock, tree_digest
-from hi3d_comfy import PINS, LOW_POLY_PINS
+from hi3d_comfy import PINS, LOW_POLY_PINS, _environment
 from installer.install_comfy_hi3d import MANIFEST, WHEELS, ensure, model_entries, obtain, read
 
 
@@ -50,6 +50,11 @@ class Setup(unittest.TestCase):
                 download.assert_called_once()
             self.assertEqual(path.read_bytes(),valid)
             self.assertEqual(next(root.glob('expected.bin.invalid-*')).read_bytes(),broken)
+
+    def test_numba_cache_is_inside_the_owned_phase_workspace(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder=Path(work)
+            self.assertEqual(_environment(folder)['NUMBA_CACHE_DIR'], str(folder/'n'))
 
     def test_source_digest_detects_mutation_and_unknown_file(self):
         with tempfile.TemporaryDirectory() as work:

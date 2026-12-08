@@ -187,7 +187,9 @@ def _environment(work):
         HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1',
         DO_NOT_TRACK='1', OMP_NUM_THREADS='4', MKL_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4',
         TMP=str(work / 'scratch'), TEMP=str(work / 'scratch'),
-        TRITON_CACHE_DIR=str(work / 'triton'), TORCHINDUCTOR_CACHE_DIR=str(work / 'inductor'))
+        TRITON_CACHE_DIR=str(work / 'triton'), TORCHINDUCTOR_CACHE_DIR=str(work / 'inductor'),
+        # Numba's UV kernels otherwise write into the pinned ComfyUI source tree.
+        NUMBA_CACHE_DIR=str(work / 'n'))
     return environment
 
 
